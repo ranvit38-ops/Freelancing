@@ -40,10 +40,12 @@ export default async function BillingPage(
     <>
       <PageHeader
         title="Billing"
-        description="Plans are per lab, not per person, paid monthly or yearly through PayPal."
+        description="Plans are per lab, not per person, paid monthly or yearly through PayPal. Your card details go to PayPal, never to Labquill."
       />
 
-      {searchParams.checkout === 'success' ? (
+      {/* Only when PayPal's record agrees: the address alone proves nothing,
+          and anyone can type ?checkout=success. */}
+      {searchParams.checkout === 'success' && row?.paypalSubscriptionId && sub?.status === 'active' ? (
         <p role="status" className="mb-5 rounded-lg border border-ok/25 bg-ok/5 px-4 py-3 text-sm text-ok">
           Subscribed, and the plan below is what PayPal says you are on. A confirmation with the renewal terms is on
           its way by email.

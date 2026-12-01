@@ -87,6 +87,36 @@ await step('leaving PayPal without subscribing says nothing was charged', async 
   await expectText('Nothing was charged');
 });
 
+await step('tampering: a typed success address, an edited plan, someone else\'s subscription, a garbage id', async () => {
+  // Typing ?checkout=success claims nothing: the lab is still on Free.
+  await page.goto(`${BASE}/billing?checkout=success`);
+  assert(!(await page.locator('body').innerText()).includes('Subscribed'), 'a typed address claimed a subscription');
+  // Editing the plan in the page before pressing the button is refused.
+  await page.goto(`${BASE}/billing`);
+  const button = page.getByRole('button', { name: 'Lab, $49 a month' });
+  await button.evaluate((b) => {
+    const plan = b.form.querySelector('input[name=plan]');
+    plan.value = 'free';
+  });
+  await button.click();
+  await expectText('Choose one of the paid plans');
+  assert(new URL(page.url()).host === new URL(BASE).host, 'an edited plan still went to PayPal');
+  // A real, active subscription that pays for a different lab.
+  const other = await (await fetch(`${PAYPAL}/v1/billing/subscriptions`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ plan_id: 'P-DEPM', custom_id: '00000000-0000-4000-8000-000000000000', application_context: { return_url: `${BASE}/api/paypal/return` } }),
+  })).json();
+  await fetch(`${PAYPAL}/approve/${other.id}`, { redirect: 'manual' });
+  for (const id of [other.id, '../../v1/oauth2/token', "I-1' OR '1'='1", 'I-' + 'A'.repeat(500)]) {
+    await page.goto(`${BASE}/api/paypal/return?subscription_id=${encodeURIComponent(id)}`);
+    await page.waitForURL(/\/billing/, { timeout: 20_000 });
+    const text = await page.locator('body').innerText();
+    assert(!(await page.getByRole('button', { name: /Your current plan/ }).count()), `${id} gave this lab a paid plan`);
+    assert(!text.includes('Subscribed'), `${id} was accepted as this lab's subscription`);
+  }
+});
+
 await step('subscribing goes through PayPal and comes back on the plan', async () => {
   await page.goto(`${BASE}/billing`);
   await page.getByRole('button', { name: 'Lab, $49 a month' }).click();

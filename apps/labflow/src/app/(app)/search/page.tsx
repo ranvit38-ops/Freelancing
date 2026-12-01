@@ -58,7 +58,7 @@ export default async function SearchPage(props: { searchParams: Promise<{ q?: st
         ) : results.length === 0 ? (
           <EmptyState
             title={`Nothing matches “${query}”`}
-            description="Try fewer words, or a sample ID."
+            description="Try fewer words, or a sample ID. Private experiments you are not on never show here; ask whoever ran it to add you."
           />
         ) : (
           <ul className="divide-y divide-line">

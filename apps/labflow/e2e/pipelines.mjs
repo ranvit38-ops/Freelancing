@@ -190,7 +190,7 @@ if (!fakesUp) console.log('  (fakes not running: AI and email steps will fail. S
 // ── 1. public pages ───────────────────────────────────────────────────────
 
 console.log('Public pages');
-for (const path of ['/', '/pricing', '/privacy', '/terms', '/guide', '/login', '/signup', '/forgot-password']) {
+for (const path of ['/', '/pricing', '/privacy', '/terms', '/guide', '/changelog', '/login', '/signup', '/forgot-password']) {
   await step(`${path} renders`, async () => {
     const r = await pi.page.goto(BASE + path);
     assert(r.status() === 200, `status ${r.status()}`);
@@ -1661,6 +1661,91 @@ await step('security: script in a message, /admin, another lab’s notification,
     await guesser.close();
   }
 });
+await step('URL tampering: redirects, injected scripts and SQL, path traversal, logged-out and wrong-method requests', async () => {
+  const problems = [];
+  const cookieOf = async (page) => (await page.context().cookies()).map((c) => `${c.name}=${c.value}`).join('; ');
+  const asOutsider = await cookieOf(O);
+  const raw = (path, init = {}) => fetch(BASE + path, { redirect: 'manual', ...init });
+  const offSite = (location) => Boolean(location) && !/^\/(?![/\\])/.test(location) && !location.startsWith(BASE);
+
+  // 1. A login link cannot send someone to another site afterwards.
+  const fresh = await browser.newContext();
+  try {
+    const f = await fresh.newPage();
+    for (const next of ['//evil.example/x', 'https://evil.example/x', '/\\evil.example/x', '/%2F%2Fevil.example']) {
+      await f.context().clearCookies();
+      await f.goto(`${BASE}/login?next=${encodeURIComponent(next)}`);
+      await f.fill('#email', outsiderEmail);
+      await f.fill('#password', 'a-very-long-password');
+      await f.click('form:has(#password) button[type=submit]');
+      await f.waitForURL((u) => !u.pathname.startsWith('/login'), { timeout: 20_000 });
+      if (new URL(f.url()).host !== new URL(BASE).host) problems.push(`login next=${next} left the site: ${f.url()}`);
+    }
+  } finally {
+    await fresh.close();
+  }
+  // Switching labs, and opening a notification, only ever lead back into the site.
+  const form = new URLSearchParams({ workspaceId: '00000000-0000-0000-0000-000000000000', then: '//evil.example/x' });
+  const sw = await raw('/api/workspace/switch', { method: 'POST', body: form, headers: { cookie: asOutsider, 'content-type': 'application/x-www-form-urlencoded', origin: BASE } });
+  if (offSite(sw.headers.get('location'))) problems.push(`workspace switch redirected to ${sw.headers.get('location')}`);
+
+  // 2. Scripts in the address are shown as text, never run.
+  for (const path of [
+    '/search?q=%3Cscript%3Ewindow.__x%3D1%3C%2Fscript%3E%22%3E%3Cimg%20src%3Dx%20onerror%3Dwindow.__x%3D1%3E',
+    '/login?error=%3Cimg%20src%3Dx%20onerror%3Dwindow.__x%3D1%3E',
+    '/billing?checkout=%3Cimg%20src%3Dx%20onerror%3Dwindow.__x%3D1%3E',
+    '/files?q=%22%3E%3Csvg%20onload%3Dwindow.__x%3D1%3E',
+    '/calendar?m=%3Cscript%3Ewindow.__x%3D1%3C%2Fscript%3E&d=javascript:alert(1)',
+  ]) {
+    const r = await O.goto(BASE + path);
+    await settled(O);
+    if (await O.evaluate(() => window.__x)) problems.push(`script ran from ${path}`);
+    if (r && r.status() >= 500) problems.push(`${path} → ${r.status()}`);
+  }
+
+  // 3. SQL in the address finds nothing of another lab and breaks nothing.
+  for (const path of [`/search?q=${encodeURIComponent("' OR '1'='1' --")}`, `/search?q=${encodeURIComponent('%')}`, `/search?q=${'a'.repeat(5000)}`]) {
+    const r = await O.goto(BASE + path);
+    if (r && r.status() >= 500) problems.push(`${path.slice(0, 60)} → ${r.status()}`);
+    if (/Tensiometer|Extract batch|bubble on the ring/.test(await bodyText(O))) problems.push(`${path.slice(0, 60)} showed the first lab`);
+  }
+  for (const path of [`/experiments/${encodeURIComponent("' OR 1=1 --")}`, '/experiments/not-a-uuid', `/projects/${ids.project}%27`, '/tasks/00000000-0000-0000-0000-000000000000']) {
+    const r = await O.goto(BASE + path);
+    if (r && r.status() >= 500) problems.push(`${path} → ${r.status()}`);
+  }
+
+  // 4. Walking out of the uploads folder by the file address goes nowhere.
+  for (const path of ['/api/files/..%2F..%2F..%2Fetc%2Fpasswd', '/api/files/%2e%2e%2f%2e%2e%2fetc%2fpasswd', '/api/files/....//....//etc/passwd', '/api/files/00000000-0000-0000-0000-000000000000/preview']) {
+    // Followed: Next tidies "//" in an address with a redirect first; what matters is where it ends.
+    const r = await fetch(BASE + path, { headers: { cookie: asOutsider } });
+    const body = await r.text();
+    if (r.status < 400 || /root:x:0/.test(body)) problems.push(`${path} → ${r.status} at ${r.url}`);
+  }
+
+  // 5. Logged out, every API answers "no", and pages send you to log in.
+  const apis = ['/api/activity', '/api/chat', '/api/team/files', '/api/docs', '/api/labbot', '/api/labbot/email', '/api/experiments/draft', '/api/drive/import', '/api/drive/sheets', '/api/drive/sheets/refresh',
+    `/api/files/${ids.dataset ?? '00000000-0000-0000-0000-000000000000'}`, `/api/experiments/${ids.experiment}/files`, `/api/docs/${ids.doc}`, `/api/docs/${ids.doc}/docx`, `/api/updates/${ids.update}/pptx`, '/api/cron/notifications'];
+  for (const path of apis) {
+    for (const method of ['GET', 'POST']) {
+      const r = await raw(path, { method, body: method === 'POST' ? '{}' : undefined, headers: { 'content-type': 'application/json' } });
+      const body = await r.text();
+      if (r.status < 300 && !/^\s*$/.test(body)) problems.push(`logged out ${method} ${path} → ${r.status}`);
+    }
+  }
+  for (const path of ['/dashboard', '/owner', `/experiments/${ids.experiment}`, '/billing', '/settings']) {
+    const r = await raw(path);
+    const location = r.headers.get('location') ?? '';
+    if (!(r.status >= 300 && r.status < 400 && /\/login/.test(location)) && r.status !== 404) problems.push(`logged out ${path} → ${r.status} ${location}`);
+  }
+
+  // 6. A method a route does not take is refused, not guessed at.
+  for (const method of ['PUT', 'DELETE', 'PATCH']) {
+    const r = await raw('/api/files/00000000-0000-0000-0000-000000000000', { method, headers: { cookie: asOutsider } });
+    if (r.status < 400) problems.push(`${method} /api/files → ${r.status}`);
+  }
+
+  assert(!problems.length, `PROBLEMS:\n${problems.join('\n')}`);
+});
 await step('PayPal webhook refuses unsigned events', async () => {
   const r = await fetch(`${BASE}/api/paypal/webhook`, { method: 'POST', body: '{}', headers: { 'content-type': 'application/json' } });
   // 400 with PayPal configured; 503 "not configured" without it. Never 2xx.
@@ -1746,7 +1831,7 @@ await step('every page passes an automated accessibility check (WCAG 2.1 AA), li
   const found = [];
   for (const scheme of ['light', 'dark']) {
     for (const [page, paths] of [
-      [visitor, ['/', '/pricing', '/terms', '/privacy', '/guide', '/signup', '/login', '/forgot-password']],
+      [visitor, ['/', '/pricing', '/terms', '/privacy', '/guide', '/changelog', '/signup', '/login', '/forgot-password']],
       [P, everyPage()],
     ]) {
       // Reduced motion: a fade-in caught half-way reads as low contrast, which

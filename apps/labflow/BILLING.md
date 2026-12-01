@@ -128,3 +128,19 @@ invoice.
 It is compared in constant time against a SHA-256 digest, rate limited per
 account, per address and across the whole server, requires a signed-in session,
 and logs every redemption. Leave the variable unset and the box does not exist.
+
+## Paying by card without a PayPal account
+
+Card numbers never reach Labquill: PayPal's own page takes them, and Labquill
+stores only PayPal's subscription id. Whether that page offers **Pay with Debit
+or Credit Card** to someone with no PayPal account depends on your PayPal
+Business account, not on this code:
+
+1. PayPal → Account Settings → Website payments → Website preferences → turn
+   **PayPal account optional** on.
+2. Test it in the sandbox: subscribe from a private window, and look for the
+   card option on PayPal's page.
+3. If it is not offered for subscriptions, ask PayPal support to enable guest
+   checkout for subscriptions on your account. If they will not, the fallback
+   is card fields on Labquill's own page (PayPal's JavaScript SDK, or Stripe),
+   which is a separate piece of work.

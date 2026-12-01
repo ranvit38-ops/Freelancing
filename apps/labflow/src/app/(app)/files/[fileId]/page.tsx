@@ -26,7 +26,12 @@ export default async function FilePage(props: { params: Promise<{ fileId: string
     throw error;
   });
   if (file.isDocument) redirect(`/docs/${file.id}`);
-  if (!file.storageKey && file.sourceUrl) redirect(file.sourceUrl);
+  // A link attachment opens where it points, but only an ordinary web address:
+  // checked again here, as the download route does, never trusted from storage.
+  if (!file.storageKey && file.sourceUrl) {
+    if (/^https?:\/\//i.test(file.sourceUrl)) redirect(file.sourceUrl);
+    notFound();
+  }
 
   const kind = fileKind(file.filename);
   const src = `/api/files/${file.id}`;

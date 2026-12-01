@@ -1,0 +1,76 @@
+/**
+ * What changed in Labquill, newest first, in words a researcher cares about.
+ *
+ * Add an entry with every release a lab would notice: a date, a headline,
+ * and two or three sentences on what they can now do. Not a commit log:
+ * fixes nobody saw and test changes stay out.
+ */
+export type ChangelogEntry = { date: string; title: string; body: string };
+
+export const CHANGELOG: ChangelogEntry[] = [
+  {
+    date: '2026-12-01',
+    title: 'Safer billing pages',
+    body: 'The billing page only says you are subscribed when PayPal agrees, whatever is in the address. Card details always go to PayPal and never reach Labquill.',
+  },
+  {
+    date: '2026-11-24',
+    title: 'Private experiments',
+    body: 'Limit an experiment to the people working on it. Its notes, files, data and discussion go with it, and nobody else finds it in lists, search, the calendar or LabBot. Owners and admins still see everything.',
+  },
+  {
+    date: '2026-11-24',
+    title: 'Bold, italic, lists and indents in every text box',
+    body: 'A small formatting bar appears above whichever box you are typing in, with keyboard shortcuts. Notes, methods, tasks and chat all show the formatting.',
+  },
+  {
+    date: '2026-11-24',
+    title: 'Plans renew monthly, and stop when unpaid',
+    body: 'Each month has to be paid for. If a payment has not arrived three days after it was due, the lab becomes read-only, and nothing is deleted. Paying turns it straight back on.',
+  },
+  {
+    date: '2026-11-24',
+    title: 'Preview any file, and see what changed in a protocol',
+    body: 'Hover over a file to see what is inside it; click to open it in its own tab. Every protocol version has "See what changed", and a revised Word file becomes the new method.',
+  },
+  {
+    date: '2026-11-24',
+    title: 'Faster sign-in and a fuller calendar',
+    body: 'The login page remembers your email, and your browser can save your password. LabBot turns meetings and bookings into calendar events, and experiments show on the day they were run.',
+  },
+  {
+    date: '2026-11-22',
+    title: 'Notifications that do not flood your inbox',
+    body: 'Tasks, direct messages, @mentions and replies arrive in the app, and as one batched email at the pace you choose. Speak into any text box instead of typing.',
+  },
+  {
+    date: '2026-11-21',
+    title: 'Data that suggests the next step',
+    body: 'Paste a table from a spreadsheet straight into an experiment. Labquill checks qPCR knockdown, sequencing depth and screen coverage, and says what to look at next.',
+  },
+  {
+    date: '2026-11-20',
+    title: 'Less typing',
+    body: 'Tell LabBot what you did, or show it a photo of your notebook, and it fills in the experiment, notes, tasks and samples for you to check. Join a lab by pasting the link they sent you.',
+  },
+  {
+    date: '2026-11-17',
+    title: 'Chat that keeps decisions with the record',
+    body: 'Save a chat message to the experiment it is about. Enter many samples, conditions or invites at once.',
+  },
+  {
+    date: '2026-10-30',
+    title: 'Uploads checked by what is inside them',
+    body: 'A file is checked by its contents, not its name, and every lab is tested to make sure nothing of it can be reached from another.',
+  },
+];
+
+/** Entries grouped by month, newest first: [["November 2026", [...]], ...]. */
+export function byMonth(entries: ChangelogEntry[] = CHANGELOG): [string, ChangelogEntry[]][] {
+  const groups = new Map<string, ChangelogEntry[]>();
+  for (const e of [...entries].sort((a, b) => b.date.localeCompare(a.date))) {
+    const month = new Date(`${e.date}T00:00:00Z`).toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+    groups.set(month, [...(groups.get(month) ?? []), e]);
+  }
+  return [...groups];
+}

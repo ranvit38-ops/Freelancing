@@ -64,7 +64,8 @@ export async function deleteMessageAction(formData: FormData) {
     // Deleting someone else's message simply does nothing.
     if (!(error instanceof NotFoundInWorkspaceError)) throw error;
   }
-  revalidatePath(String(formData.get('returnTo') ?? '/dashboard'));
+  const returnTo = String(formData.get('returnTo') ?? '');
+  revalidatePath(/^\/(?![/\\])[\w\-./?=&%]*$/.test(returnTo) ? returnTo : '/dashboard');
 }
 
 /* ── link attachments ───────────────────────────────────────────────────── */

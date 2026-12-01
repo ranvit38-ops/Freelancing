@@ -266,6 +266,9 @@ export default async function LandingPage(props: { searchParams?: Promise<{ acco
             <Link href="/pricing" className="underline underline-offset-2 hover:text-fg">
               Pricing
             </Link>
+            <Link href="/changelog" className="underline underline-offset-2 hover:text-fg">
+              What&rsquo;s new
+            </Link>
             <a href="/third-party-notices.txt" className="underline underline-offset-2 hover:text-fg">
               Open-source licences
             </a>
