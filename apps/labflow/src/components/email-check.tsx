@@ -56,8 +56,9 @@ export function EmailCheck({
           </p>
         ) : null}
         <SubmitButton tone="secondary" size="sm" pendingLabel="Sending…">
-          Send a test email to {you}
+          Send me a test email
         </SubmitButton>
+        <p className="break-all text-xs text-muted">It goes to {you}.</p>
       </form>
     </Card>
   );

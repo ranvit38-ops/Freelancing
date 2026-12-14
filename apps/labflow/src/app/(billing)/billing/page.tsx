@@ -9,6 +9,7 @@ import {
   subscriptionNotice,
   toSubscriptionState,
 } from '@/lib/plans';
+import { effectivePlan } from '@/lib/plans';
 import { PILOT_PLAN, pilotMode } from '@/lib/pilot';
 import { PilotFeedbackForm } from '@/components/pilot-feedback-form';
 import { billingProblem, paypalLive } from '@/server/paypal';
@@ -17,6 +18,14 @@ import { getSubscription, myPilotFeedback, seatUsage } from '@/server/queries';
 
 export const metadata = { title: 'Billing' };
 export const dynamic = 'force-dynamic';
+
+const STATUS_WORDS: Record<string, string> = {
+  trialing: 'Free trial',
+  active: 'Paid, renews automatically',
+  past_due: 'Payment due',
+  canceled: 'Cancelled',
+  none: 'Free',
+};
 
 export default async function BillingPage(
   props: {
@@ -78,13 +87,10 @@ export default async function BillingPage(
             items={[
               {
                 term: 'Plan',
-                value: sub?.plan ? (
-                  <Badge tone="accent">{PLANS[sub.plan].name}</Badge>
-                ) : (
-                  <span className="text-subtle">No plan</span>
-                ),
+                // What the lab can use right now: a trial is the Lab plan, a lapsed one is Free.
+                value: <Badge tone={effectivePlan(sub) === 'free' ? 'neutral' : 'accent'}>{PLANS[effectivePlan(sub)].name}</Badge>,
               },
-              { term: 'Status', value: sub?.status ?? 'none' },
+              { term: 'Status', value: STATUS_WORDS[sub?.status ?? 'none'] },
               {
                 term: 'People',
                 value: `${usage.members + usage.pending} of ${seatLimit(sub)} used${
@@ -137,8 +143,8 @@ export default async function BillingPage(
           <CardHeader title="How payment works" />
           <div className="space-y-3 px-5 py-4 text-sm leading-6 text-muted">
             <p>
-              Choosing a plan opens PayPal, where you approve the subscription with a PayPal account or a card. Payment
-              details go straight to PayPal and never touch Labquill, so there is none here to leak.
+              Choosing a plan opens PayPal, where you approve the subscription. Payment details go straight to PayPal
+              and never touch Labquill, so there is none here to leak.
             </p>
             <p>
               After that it is automatic: PayPal charges each month or year, emails the receipt, and retries a failed

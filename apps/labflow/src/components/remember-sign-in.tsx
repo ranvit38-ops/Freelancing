@@ -131,9 +131,9 @@ export function WelcomeBack({ googleOn }: { googleOn: boolean }) {
       {viaGoogle ? (
         <GoogleAnchor
           href={`/api/auth/google?hint=${encodeURIComponent(last.email)}`}
-          className="mt-2 inline-flex h-9 w-full items-center justify-center rounded-lg bg-accent px-3 text-sm font-medium text-accent-fg hover:bg-accent-hover"
+          className="mt-2 inline-flex h-9 w-full items-center justify-center overflow-hidden rounded-lg bg-accent px-3 px-3 text-sm font-medium text-accent-fg hover:bg-accent-hover"
         >
-          Continue as {last.email}
+          <span className="min-w-0 truncate">Continue as {last.email}</span>
         </GoogleAnchor>
       ) : (
         <p className="mt-0.5 text-xs text-muted">Your email is filled in below. Your browser can fill in the password.</p>

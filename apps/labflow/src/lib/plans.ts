@@ -351,3 +351,18 @@ export function allowanceUsed(plan: PlanId): string {
     `${more} Or a lab owner can add the lab's own Claude key in Settings, which has no limit.`
   );
 }
+
+/**
+ * The most AI requests the whole site makes on its own key in a day, across
+ * every lab: the ceiling on what a burst of fake sign-ups could cost. Set
+ * with LABFLOW_AI_DAILY_LIMIT; 0 or less means no AI on the site's key.
+ */
+export const DEFAULT_SITE_AI_DAILY_LIMIT = 400;
+export function siteAiDailyLimit(raw: string | undefined = process.env.LABFLOW_AI_DAILY_LIMIT): number {
+  if (raw === undefined || raw.trim() === '') return DEFAULT_SITE_AI_DAILY_LIMIT;
+  const n = Number(raw);
+  return Number.isFinite(n) ? Math.max(0, Math.floor(n)) : DEFAULT_SITE_AI_DAILY_LIMIT;
+}
+
+/** One person's AI requests on the site's key, per hour: enough to work, too few to farm. */
+export const AI_PER_PERSON_HOURLY = 60;

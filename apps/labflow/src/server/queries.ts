@@ -3443,6 +3443,18 @@ export async function claimDueRenewalReminders() {
 /* ── AI usage and the lab's own key ─────────────────────────────────────── */
 
 /** One AI request, counted against the month once it has been made. */
+/**
+ * AI requests on the site's own key across every lab in the last day. The
+ * one place the whole deployment's spend is visible: no tenant data, a count.
+ */
+export async function siteAiUseLastDay(): Promise<number> {
+  const [row] = await db
+    .select({ n: count() })
+    .from(aiUsage)
+    .where(and(eq(aiUsage.ownKey, false), gt(aiUsage.createdAt, new Date(Date.now() - 86_400_000))));
+  return row?.n ?? 0;
+}
+
 export async function recordAiUse(s: SessionContext, feature: string, ownKey: boolean) {
   await db.insert(aiUsage).values({ workspaceId: s.workspaceId, userId: s.userId, feature, ownKey });
 }

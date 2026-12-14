@@ -1,3 +1,4 @@
+import { LockIcon } from '@/components/icons';
 import { RichText } from '@/components/rich-text';
 import { FileLink, FileThumb } from '@/components/file-link';
 import Link from 'next/link';
@@ -147,7 +148,8 @@ export default async function ExperimentPage(props: { params: Promise<{ experime
         <StatusBadge status={experiment.status} />
         {access.restricted ? (
           <span className="inline-flex items-center gap-1 rounded-full bg-amber/15 px-2.5 py-0.5 text-xs font-medium text-fg" data-private-badge>
-            🔒 Private: {access.memberIds.length} {access.memberIds.length === 1 ? 'person' : 'people'}
+            <LockIcon className="h-3 w-3" />
+            Private: {access.memberIds.length} {access.memberIds.length === 1 ? 'person' : 'people'}
           </span>
         ) : null}
         {experiment.repeatsExperimentId ? (

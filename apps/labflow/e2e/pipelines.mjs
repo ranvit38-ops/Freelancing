@@ -495,6 +495,7 @@ await step('a protocol version’s file cannot be deleted out from under it', as
   await P.goto(`${BASE}/files`);
   const row = P.locator('li', { has: P.locator('a[data-file-link]', { hasText: 'ring-method-rev4.txt' }) });
   P.once('dialog', (d) => d.accept());
+  await row.locator('[data-file-options] > summary').click();
   await row.getByRole('button', { name: 'Delete' }).click();
   await expectText(P, 'That file was kept, not deleted');
   await expectText(P, 'ring-method-rev4.txt');
@@ -781,7 +782,12 @@ await step('project subpages render', async () => {
     assert(!r || r.status() === 200, `${sub || '/'} status ${r?.status()}`);
     // The old discussion address forwards to the project's chat channel once
     // the page has streamed; wait for it, or it cuts off the next navigation.
-    if (sub === '/discussion') await P.waitForURL(/\/chat\?c=/, { timeout: 15_000, waitUntil: 'commit' });
+    if (sub === '/discussion') {
+      // It may already have forwarded by now, or be about to: poll the address.
+      for (let i = 0; i < 30 && !/\/chat\?c=/.test(P.url()); i++) await P.waitForTimeout(500);
+      assert(/\/chat\?c=/.test(P.url()), `the old discussion address stayed at ${P.url()}`);
+      await P.waitForLoadState('load').catch(() => {});
+    }
   }
   const r = await P.goto(`${BASE}/projects/${ids.project}/compare?ids=${ids.experiment},${ids.repeat}`);
   assert(!r || r.status() === 200, `compare status ${r?.status()}`);
@@ -927,6 +933,7 @@ await step('upload to Files, then file it under the project', async () => {
     await P.reload();
   }
   const row = listed.first();
+  await row.locator('[data-file-options] > summary').click();
   await row.getByRole('button', { name: 'File under…' }).click();
   await row.locator('select[name=target]').selectOption(`project:${ids.project}`);
   await row.locator('input[name=folder]').fill('Metadata');
@@ -1208,6 +1215,7 @@ await step('a member cannot open owner-only pages or change roles', async () => 
 await step('a private experiment: only the people on it see it, its notes and its files', async () => {
   const access = P.locator('[data-experiment-access]');
   await P.goto(`${BASE}/experiments/${ids.experiment}`);
+  await access.locator('[data-access-change] summary').click();
   await access.getByLabel('Only the people I choose').check();
   await access.getByRole('button', { name: 'Save' }).click();
   await expectText(access, 'Now only you');
@@ -1223,6 +1231,7 @@ await step('a private experiment: only the people on it see it, its notes and it
   assert(!(await bodyText(S)).includes('cuvette.png'), 'its files show in Files');
   // Added to it, the student sees it all.
   await P.reload();
+  await access.locator('[data-access-change] summary').click();
   await access.getByLabel('Only the people I choose').check();
   await access.getByLabel(/Sam Student|Student/).first().check();
   await access.getByRole('button', { name: 'Save' }).click();
@@ -1231,6 +1240,7 @@ await step('a private experiment: only the people on it see it, its notes and it
   await expectText(S, 'bubble on the ring');
   // Back to the whole lab, for the steps after this one.
   await P.reload();
+  await access.locator('[data-access-change] summary').click();
   await access.getByLabel('Everyone in the lab').check();
   await access.getByRole('button', { name: 'Save' }).click();
   await expectText(access, 'Open to the whole lab again');

@@ -1,3 +1,4 @@
+import { CheckBox } from './icons';
 import type { ReactNode } from 'react';
 import { parseRichText, type Inline } from '@/lib/rich-text';
 
@@ -55,8 +56,8 @@ export function RichText({
           case 'item':
             return (
               <div key={k} className="flex gap-2" style={pad(b.depth)}>
-                <span aria-hidden className="w-5 shrink-0 text-right text-muted">
-                  {b.list === 'check' ? (b.checked ? '☑' : '☐') : b.marker}
+                <span aria-hidden className="flex w-5 shrink-0 justify-end pt-1 text-muted">
+                  {b.list === 'check' ? <CheckBox checked={Boolean(b.checked)} /> : b.marker}
                 </span>
                 {b.list === 'check' ? <span className="sr-only">{b.checked ? 'Done: ' : 'To do: '}</span> : null}
                 <span className={b.checked ? 'min-w-0 text-muted line-through' : 'min-w-0'}>{inline(b.inline, k)}</span>

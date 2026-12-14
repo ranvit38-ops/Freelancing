@@ -1,7 +1,8 @@
-import { allowanceUsed } from '@/lib/plans';
+import { AI_PER_PERSON_HOURLY, allowanceUsed, siteAiDailyLimit } from '@/lib/plans';
+import { rateLimit } from '@/lib/rate-limit';
 import type { SessionContext } from '../auth';
 import { blockedReason, workspacePlan } from '../paywall';
-import { getLabAiKey, recordAiUse, usageCounts } from '../queries';
+import { getLabAiKey, recordAiUse, siteAiUseLastDay, usageCounts } from '../queries';
 
 /**
  * Which key an AI request runs on, and whether the lab may make it.
@@ -42,6 +43,21 @@ export async function aiAccess(s: SessionContext): Promise<AiAccess | AiRefusal>
   const { aiThisMonth } = await usageCounts(s);
   if (aiThisMonth >= limits.aiPerMonth) {
     return { error: allowanceUsed(plan), status: 402 };
+  }
+  // Two ceilings on the site's own bill, whatever any one plan allows: a
+  // person cannot script hundreds of requests an hour, and the whole site
+  // stops at a daily total, so a run of fake sign-ups costs a known amount
+  // rather than whatever Anthropic would bill.
+  const person = rateLimit(`ai:user:${s.userId}`, { limit: AI_PER_PERSON_HOURLY, windowMs: 3_600_000 });
+  if (!person.ok) {
+    return { error: `That is a lot of AI requests in an hour. Try again in ${Math.ceil(person.retryAfterSec / 60)} minutes.`, status: 429 };
+  }
+  if ((await siteAiUseLastDay()) >= siteAiDailyLimit()) {
+    console.warn('[labflow] the site-wide daily AI limit (LABFLOW_AI_DAILY_LIMIT) was reached');
+    return {
+      error: 'AI is busy for today and will be back within a day. Everything else works. A lab owner can add the lab\'s own Claude key in Settings to keep going now.',
+      status: 429,
+    };
   }
   return { ownKey: false };
 }

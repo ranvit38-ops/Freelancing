@@ -140,11 +140,18 @@ jobs:
       - name: Run every pipeline
         run: npm run e2e
 
+      # Every signed-in page at desktop, tablet and phone width: nothing
+      # scrolls sideways, no error page, no console error.
+      - name: Every page at phone, tablet and desktop width
+        run: npm run e2e:responsive
+
       # Paying needs a server that is not a pilot, with PayPal pointed at the
       # stand-in on :4558.
       - name: Restart outside pilot mode, with PayPal
         env:
           LABFLOW_PILOT_MODE: ""
+          # The billing run also checks the site-wide AI ceiling holds.
+          LABFLOW_AI_DAILY_LIMIT: "0"
           PAYPAL_API_BASE: http://127.0.0.1:4558
           PAYPAL_CLIENT_ID: fake
           PAYPAL_CLIENT_SECRET: fake

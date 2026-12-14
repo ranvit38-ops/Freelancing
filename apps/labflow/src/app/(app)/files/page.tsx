@@ -176,46 +176,56 @@ export default async function FilesPage(
                         <Badge>{shares.get(f.id)?.length ? `Shared with ${shares.get(f.id)!.map((p) => p.name).join(', ')}` : 'Only you'}</Badge>
                       ) : null}
                       {f.private && f.uploadedById !== session.userId ? <Badge>Shared with you</Badge> : null}
-                      {f.uploadedById === session.userId && !f.sourceUrl ? (
-                        <FileShare
-                          fileId={f.id}
-                          members={others}
-                          current={!f.private ? 'everyone' : sharedIds.get(f.id)?.length ? 'people' : 'me'}
-                          sharedWith={sharedIds.get(f.id) ?? []}
-                        />
-                      ) : null}
-                      {READABLE.test(f.filename) && !f.experimentId && !f.isDocument ? (
-                        <Link
-                          href={`/experiments/new?file=${f.id}`}
-                          className="shrink-0 rounded-lg border border-accent/30 bg-accent/5 px-2.5 py-1 text-xs font-medium text-accent hover:bg-accent/10"
-                        >
-                          Make an experiment from this
-                        </Link>
-                      ) : null}
-                      {!f.private && !f.experimentId && (f.isDocument || PROTOCOL_LIKE.test(f.filename)) ? (
-                        <Link
-                          href={`/protocols/new?file=${f.id}`}
-                          className="shrink-0 rounded-lg border border-line px-2.5 py-1 text-xs font-medium text-muted hover:border-accent/40 hover:text-fg"
-                        >
-                          Use as a protocol
-                        </Link>
-                      ) : null}
-                      {!f.private ? <FileUnder fileId={f.id} targets={targets} /> : null}
-                      {f.uploadedById === session.userId || session.role !== 'member' ? (
-                        <form action={deleteFileAction} className="shrink-0">
-                          <input type="hidden" name="fileId" value={f.id} />
-                          {f.experimentId ? (
-                            <input type="hidden" name="experimentId" value={f.experimentId} />
+                      {/* Everything you can do to a file sits behind one button, so the
+                          name keeps the row and the list reads as a list. */}
+                      <details className="group shrink-0 open:basis-full" data-file-options>
+                        <summary className="ml-auto flex w-fit cursor-pointer list-none items-center rounded-lg border border-line px-2.5 py-1 text-xs font-medium text-muted hover:border-accent/40 hover:text-fg group-open:ml-0">
+                          <span className="group-open:hidden">Options</span>
+                          <span className="hidden group-open:inline">Close options</span>
+                        </summary>
+                        <div className="mt-2 flex flex-wrap items-center gap-2">
+                          {f.uploadedById === session.userId && !f.sourceUrl ? (
+                            <FileShare
+                              fileId={f.id}
+                              members={others}
+                              current={!f.private ? 'everyone' : sharedIds.get(f.id)?.length ? 'people' : 'me'}
+                              sharedWith={sharedIds.get(f.id) ?? []}
+                            />
                           ) : null}
-                          <ConfirmSubmit
-                            tone="ghost"
-                            size="sm"
-                            message={`Delete ${f.filename}? This cannot be undone.`}
-                          >
-                            Delete
-                          </ConfirmSubmit>
-                        </form>
-                      ) : null}
+                          {READABLE.test(f.filename) && !f.experimentId && !f.isDocument ? (
+                            <Link
+                              href={`/experiments/new?file=${f.id}`}
+                              className="shrink-0 rounded-lg border border-accent/30 bg-accent/5 px-2.5 py-1 text-xs font-medium text-accent hover:bg-accent/10"
+                            >
+                              Make an experiment from this
+                            </Link>
+                          ) : null}
+                          {!f.private && !f.experimentId && (f.isDocument || PROTOCOL_LIKE.test(f.filename)) ? (
+                            <Link
+                              href={`/protocols/new?file=${f.id}`}
+                              className="shrink-0 rounded-lg border border-line px-2.5 py-1 text-xs font-medium text-muted hover:border-accent/40 hover:text-fg"
+                            >
+                              Use as a protocol
+                            </Link>
+                          ) : null}
+                          {!f.private ? <FileUnder fileId={f.id} targets={targets} /> : null}
+                          {f.uploadedById === session.userId || session.role !== 'member' ? (
+                            <form action={deleteFileAction} className="shrink-0">
+                              <input type="hidden" name="fileId" value={f.id} />
+                              {f.experimentId ? (
+                                <input type="hidden" name="experimentId" value={f.experimentId} />
+                              ) : null}
+                              <ConfirmSubmit
+                                tone="ghost"
+                                size="sm"
+                                message={`Delete ${f.filename}? This cannot be undone.`}
+                              >
+                                Delete
+                              </ConfirmSubmit>
+                            </form>
+                          ) : null}
+                        </div>
+                      </details>
                     </div>
                     <p className="mt-1 text-xs text-muted">
                       {f.isDocument

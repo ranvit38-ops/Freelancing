@@ -76,7 +76,12 @@ export async function inviteMemberAction(
   for (const email of emails) {
     // Each invitation is an email sent in the lab's name, so a runaway form or
     // a compromised admin account cannot turn this into a way to send spam.
-    const limit = rateLimit(`invite:${session.workspaceId}`, { limit: 30, windowMs: 10 * 60_000 });
+    // And across the whole site: many fresh labs, each inviting its 30,
+    // would still be a spam run under your domain's name.
+    const limit = [
+      rateLimit(`invite:${session.workspaceId}`, { limit: 30, windowMs: 10 * 60_000 }),
+      rateLimit('invite:all', { limit: 150, windowMs: 60 * 60_000 }),
+    ].find((l) => !l.ok) ?? { ok: true, retryAfterSec: 0 };
     if (!limit.ok) {
       results.push({ email, error: `Not invited: too many invitations at once. Try again in ${limit.retryAfterSec} seconds.` });
       continue;

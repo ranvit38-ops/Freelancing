@@ -82,6 +82,15 @@ await step('a new lab signs up and sees the renewal terms beside the subscribe b
   await expectText('Lab, $490 a year');
 });
 
+await step('the site-wide daily AI ceiling holds: a request past it is refused, nothing is spent', async () => {
+  // This server runs with LABFLOW_AI_DAILY_LIMIT=0.
+  const r = await page.evaluate(async () => {
+    const res = await fetch('/api/labbot', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ question: 'What is in this lab?' }) });
+    return { status: res.status, body: await res.text() };
+  });
+  assert(r.status === 429 && /AI is busy for today/.test(r.body), `status ${r.status}: ${r.body.slice(0, 120)}`);
+});
+
 await step('leaving PayPal without subscribing says nothing was charged', async () => {
   await page.goto(`${BASE}/billing?checkout=cancelled`);
   await expectText('Nothing was charged');

@@ -239,3 +239,15 @@ describe('a cancelled plan', () => {
     expect(usable(cancelled, after)).toBe(false);
   });
 });
+
+describe('siteAiDailyLimit', () => {
+  it('defaults to a safe ceiling, takes a number, and treats nonsense as the default', async () => {
+    const { siteAiDailyLimit, DEFAULT_SITE_AI_DAILY_LIMIT } = await import('./plans');
+    expect(siteAiDailyLimit(undefined)).toBe(DEFAULT_SITE_AI_DAILY_LIMIT);
+    expect(siteAiDailyLimit('')).toBe(DEFAULT_SITE_AI_DAILY_LIMIT);
+    expect(siteAiDailyLimit('1000')).toBe(1000);
+    expect(siteAiDailyLimit('0')).toBe(0); // switched off on the site's key
+    expect(siteAiDailyLimit('-5')).toBe(0);
+    expect(siteAiDailyLimit('lots')).toBe(DEFAULT_SITE_AI_DAILY_LIMIT);
+  });
+});

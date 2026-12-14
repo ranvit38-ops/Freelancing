@@ -1,5 +1,6 @@
 'use client';
 
+import { LockIcon } from './icons';
 import { useActionState, useState } from 'react';
 import { setExperimentAccessAction } from '@/server/actions/sharing';
 import { noState } from '@/server/actions/types';
@@ -37,7 +38,16 @@ export function ExperimentAccess({
   return (
     <Card data-experiment-access>
       <CardHeader
-        title={restricted ? '🔒 Private experiment' : 'Who can see this'}
+        title={
+          restricted ? (
+            <span className="inline-flex items-center gap-1.5">
+              <LockIcon />
+              Private experiment
+            </span>
+          ) : (
+            'Who can see this'
+          )
+        }
         description={
           restricted
             ? `Only ${names.join(', ') || 'the people on it'}, and the lab's owners and admins.`
@@ -45,7 +55,12 @@ export function ExperimentAccess({
         }
       />
       {canManage ? (
-        <form action={action} className="space-y-3 px-5 py-4">
+        <details className="group" open={Boolean(state.error)} data-access-change>
+          <summary className="cursor-pointer list-none px-5 py-3 text-sm font-medium text-accent hover:underline">
+            <span className="group-open:hidden">Change who can see it</span>
+            <span className="hidden group-open:inline">Close</span>
+          </summary>
+        <form action={action} className="space-y-3 px-5 pb-4">
           <input type="hidden" name="experimentId" value={experimentId} />
           <FormError>{state.error}</FormError>
           <fieldset className="space-y-1.5">
@@ -95,6 +110,7 @@ export function ExperimentAccess({
             </p>
           ) : null}
         </form>
+        </details>
       ) : null}
     </Card>
   );

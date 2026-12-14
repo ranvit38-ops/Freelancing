@@ -1,5 +1,6 @@
 'use client';
 
+import { BulletListIcon, ChecklistIcon, IndentIcon, NumberedListIcon, OutdentIcon } from './icons';
 import { useEffect, useRef, useState } from 'react';
 import { continueList, indent, outdent, toggleHeading, toggleList, toggleWrap, type Edit } from '@/lib/rich-text';
 import { cx } from './ui';
@@ -47,11 +48,11 @@ const ACTIONS: { label: string; keys: string; show: React.ReactNode; edit: (e: E
   { label: 'Italic', keys: 'Ctrl+I', show: <i className="font-serif">I</i>, edit: (e) => toggleWrap(e, '*') },
   { label: 'Strikethrough', keys: 'Ctrl+Shift+X', show: <s>S</s>, edit: (e) => toggleWrap(e, '~~') },
   { label: 'Heading', keys: '', show: <span className="font-semibold">H</span>, edit: toggleHeading },
-  { label: 'Bulleted list', keys: '', show: '•≡', edit: (e) => toggleList(e, 'bullet') },
-  { label: 'Numbered list', keys: '', show: '1.', edit: (e) => toggleList(e, 'number') },
-  { label: 'Checklist', keys: '', show: '☐', edit: (e) => toggleList(e, 'check') },
-  { label: 'Outdent', keys: 'Ctrl+[', show: '⇤', edit: outdent },
-  { label: 'Indent', keys: 'Ctrl+]', show: '⇥', edit: indent },
+  { label: 'Bulleted list', keys: '', show: <BulletListIcon className="h-4 w-4" />, edit: (e) => toggleList(e, 'bullet') },
+  { label: 'Numbered list', keys: '', show: <NumberedListIcon className="h-4 w-4" />, edit: (e) => toggleList(e, 'number') },
+  { label: 'Checklist', keys: '', show: <ChecklistIcon className="h-4 w-4" />, edit: (e) => toggleList(e, 'check') },
+  { label: 'Outdent', keys: 'Ctrl+[', show: <OutdentIcon className="h-4 w-4" />, edit: outdent },
+  { label: 'Indent', keys: 'Ctrl+]', show: <IndentIcon className="h-4 w-4" />, edit: indent },
 ];
 
 export function FormatBar() {

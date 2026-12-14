@@ -1,3 +1,4 @@
+import { LockIcon } from './icons';
 import Link from 'next/link';
 import { Badge, EmptyState } from './ui';
 import {
@@ -50,7 +51,12 @@ export function ExperimentList({
             </span>
             <span className="min-w-0 flex-1">
               <span className="block truncate text-sm font-medium">
-                {e.restricted ? <span title="Private: only some people can see it" aria-label="Private" className="mr-1">🔒</span> : null}
+                {e.restricted ? (
+                  <span title="Private: only some people can see it" className="mr-1 inline-flex align-[-2px] text-muted">
+                    <LockIcon />
+                    <span className="sr-only">Private: </span>
+                  </span>
+                ) : null}
                 {e.title}
               </span>
               <span className="mt-0.5 block truncate text-xs text-muted">

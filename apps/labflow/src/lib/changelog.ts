@@ -9,6 +9,11 @@ export type ChangelogEntry = { date: string; title: string; body: string };
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: '2026-12-14',
+    title: 'Calmer screens, and a cap on runaway AI use',
+    body: 'File actions sit behind one Options button, the sidebar lost its decorative dots, and private experiments show a proper lock. Billing names the plan you are actually on. A site-wide daily limit keeps AI costs predictable.',
+  },
+  {
     date: '2026-12-01',
     title: 'Safer billing pages',
     body: 'The billing page only says you are subscribed when PayPal agrees, whatever is in the address. Card details always go to PayPal and never reach Labquill.',
