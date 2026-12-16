@@ -358,9 +358,17 @@ export async function requestPasswordResetAction(
   };
   if (!isValidEmail(email)) return { fieldErrors: { email: 'Enter a valid email address' } };
 
+  // Without email, the answer must not depend on whether the account exists,
+  // or this form tells anyone which addresses are registered.
+  const noMail = {
+    ok: true as const,
+    message:
+      'Email is not set up on this site yet, so no message can be sent. Ask the person who runs Labquill for a reset link: if that address has an account, it is in the server log.',
+  };
+
   const rows = await db.select({ id: users.id }).from(users).where(eq(users.email, email)).limit(1);
   const user = rows[0];
-  if (!user) return confirmation;
+  if (!user) return mailConfigured() ? confirmation : noMail;
 
   const token = randomBytes(32).toString('base64url');
   await db.insert(passwordResetTokens).values({
@@ -382,11 +390,7 @@ export async function requestPasswordResetAction(
   const link = absoluteUrl(`/reset-password?token=${token}`);
   if (!mailConfigured()) {
     console.info(`[labflow] email not configured, reset link for ${email}: ${link}`);
-    return {
-      ok: true,
-      message:
-        'Email delivery is not configured on this deployment, so no message was sent. The reset link was written to the server log.',
-    };
+    return noMail;
   }
 
   try {
@@ -405,7 +409,7 @@ export async function requestPasswordResetAction(
   } catch (error) {
     if (error instanceof MailNotConfiguredError) {
       console.info(`[labflow] reset link for ${email}: ${link}`);
-      return { ok: true, message: error.message };
+      return noMail;
     }
     // Never leak whether the address exists, even when sending fails.
     console.error('[labflow] password reset email failed', error);

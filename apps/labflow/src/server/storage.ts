@@ -1,4 +1,4 @@
-import { mkdir, readFile, rm, unlink, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rm, statfs, unlink, writeFile } from 'node:fs/promises';
 import { inspectFile } from '@/lib/file-check';
 import { dirname, join, resolve } from 'node:path';
 import { randomUUID } from 'node:crypto';
@@ -16,9 +16,9 @@ import { pool } from '@/db';
 
 /** The lab's upload would push the database past what it can hold. */
 export class StorageFullError extends Error {
-  constructor(limitMb: number) {
+  constructor(limitMb?: number) {
     super(
-      `This server's file storage is full (${limitMb} MB). Delete files you no longer need, or ask whoever runs Labquill to add storage.`,
+      `This server's file storage is full${limitMb ? ` (${limitMb} MB)` : ''}. Delete files you no longer need, or ask whoever runs Labquill to add storage.`,
     );
     this.name = 'StorageFullError';
   }
@@ -60,6 +60,19 @@ export async function databaseStorageUse(): Promise<{ usedBytes: number; limitBy
   return { usedBytes: Number(rows[0]?.used ?? 0), limitBytes: databaseStorageLimitMb() * 1024 * 1024 };
 }
 
+/** Left free on the upload disk at all times. */
+export const DISK_RESERVE_BYTES = 500 * 1024 * 1024;
+
+/** Free space on the disk holding `dir`, or Infinity where the platform cannot say. */
+export async function diskFreeBytes(dir: string): Promise<number> {
+  try {
+    const stats = await statfs(dir);
+    return Number(stats.bavail) * Number(stats.bsize);
+  } catch {
+    return Number.POSITIVE_INFINITY;
+  }
+}
+
 /** Keys are namespaced per workspace and never derived from user input. */
 export async function putFile(
   workspaceId: string,
@@ -90,6 +103,9 @@ export async function putFile(
 
   const path = join(root(), key);
   await mkdir(dirname(path), { recursive: true });
+  // Whatever each lab's plan allows, the disk is shared and finite: keep a
+  // reserve free, so one lab's uploads can never fill it for everyone.
+  if ((await diskFreeBytes(root())) - data.byteLength < DISK_RESERVE_BYTES) throw new StorageFullError();
   await writeFile(path, data);
   return key;
 }

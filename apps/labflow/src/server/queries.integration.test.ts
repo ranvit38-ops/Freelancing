@@ -1159,6 +1159,27 @@ suite('private experiments: only the people on them', () => {
     await expect(ctx.q.setExperimentAccess(ivy, secret, { restricted: false, userIds: [] })).rejects.toBeInstanceOf(ctx.q.ExperimentAccessError);
   });
 
+  it('leaves it out of an export by someone not on it, and puts it in one by someone who is', async () => {
+    const { buildLabExport } = await import('./export');
+    const JSZip = (await import('jszip')).default;
+    const read = async (who: Member) => {
+      const zip = await JSZip.loadAsync((await buildLabExport(who)).zip);
+      return {
+        experiments: await zip.file('experiments.csv')!.async('string'),
+        notes: await zip.file('notes.csv')!.async('string'),
+        files: await zip.file('files.csv')!.async('string'),
+      };
+    };
+    const outside = await read(otto);
+    expect(outside.experiments).not.toContain('Embargoed');
+    expect(outside.notes).not.toContain('Kd of 4 nM');
+    expect(outside.files).not.toContain('embargo-plate.csv');
+    const inside = await read(ivy);
+    expect(inside.experiments).toContain('Embargoed binding assay');
+    expect(inside.experiments).toContain('private');
+    expect(inside.notes).toContain('Kd of 4 nM');
+  });
+
   it('still numbers new runs past the hidden one', async () => {
     const next = await ctx.q.createExperiment(otto, projectId, {
       title: 'Otto run', objective: null, hypothesis: null, performedOn: null, status: 'planned', protocolVersionId: null, protocolNotes: null, repeatsExperimentId: null,

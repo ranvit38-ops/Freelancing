@@ -48,6 +48,7 @@ export default async function SettingsPage() {
           ['#lab', 'Lab'],
           ['#people', 'People'],
           ['#ai', 'AI'],
+          ...(canInvite ? [['#export', 'Export']] : []),
         ].map(([href, label]) => (
           <a key={href} href={href} className="rounded-full border border-line bg-surface px-3 py-1 font-medium text-muted hover:border-accent hover:text-accent">
             {label}
@@ -217,6 +218,23 @@ export default async function SettingsPage() {
             </div>
           ) : null}
         </Card>
+        {canInvite ? (
+          <Card id="export" className="scroll-mt-6 p-5 lg:col-span-2">
+            <h2 className="mb-1 text-sm font-semibold tracking-tight">Export everything</h2>
+            <p className="mb-4 text-xs text-muted">
+              One zip of the lab&rsquo;s whole record: spreadsheets of every experiment, note, condition, sample and task,
+              every protocol version as text, and the uploaded files. It opens without Labquill.
+            </p>
+            <a
+              href="/api/export"
+              download
+              data-export
+              className="inline-flex h-8 items-center rounded-lg border border-line bg-surface px-3 text-sm font-medium hover:bg-raised"
+            >
+              Download the lab&rsquo;s record (.zip)
+            </a>
+          </Card>
+        ) : null}
         <DangerZone
           isOwner={session.role === 'owner'}
           labName={session.workspaceName}

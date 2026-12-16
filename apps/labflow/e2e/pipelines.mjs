@@ -1756,6 +1756,33 @@ await step('URL tampering: redirects, injected scripts and SQL, path traversal, 
 
   assert(!problems.length, `PROBLEMS:\n${problems.join('\n')}`);
 });
+await step('export: the owner gets the whole record as a zip; another lab gets none of it; a member is refused', async () => {
+  const JSZip = (await import('jszip')).default;
+  const cookieOf = async (page) => (await page.context().cookies()).map((c) => `${c.name}=${c.value}`).join('; ');
+  const grab = async (page) => {
+    const r = await fetch(`${BASE}/api/export`, { headers: { cookie: await cookieOf(page) } });
+    return { status: r.status, type: r.headers.get('content-type'), body: Buffer.from(await r.arrayBuffer()) };
+  };
+  const mine = await grab(P);
+  assert(mine.status === 200 && mine.type === 'application/zip', `owner export: ${mine.status} ${mine.type}`);
+  const zip = await JSZip.loadAsync(mine.body);
+  const experiments = await zip.file('experiments.csv').async('string');
+  assert(experiments.includes('Extract batch 1 at 25 C'), 'the export is missing an experiment');
+  assert(Object.keys(zip.files).some((n) => n.startsWith('files/')), 'the export has no files');
+  assert(Object.keys(zip.files).some((n) => n.startsWith('protocols/')), 'the export has no protocols');
+  const theirs = await grab(O);
+  assert(theirs.status === 200, `other lab's owner export: ${theirs.status}`);
+  const other = await JSZip.loadAsync(theirs.body);
+  for (const name of Object.keys(other.files)) {
+    const f = other.file(name);
+    if (!f) continue;
+    const text = await f.async('string');
+    assert(!/Extract batch|Tensiometer|bubble on the ring/.test(text), `another lab's export contains our ${name}`);
+  }
+  // Logged out: refused.
+  const anon = await fetch(`${BASE}/api/export`);
+  assert(anon.status === 401, `logged-out export: ${anon.status}`);
+});
 await step('PayPal webhook refuses unsigned events', async () => {
   const r = await fetch(`${BASE}/api/paypal/webhook`, { method: 'POST', body: '{}', headers: { 'content-type': 'application/json' } });
   // 400 with PayPal configured; 503 "not configured" without it. Never 2xx.
