@@ -7,7 +7,7 @@ terminal in a browser tab. This repository is configured for it, so the database
 and the demo data are set up for you.
 
 1. Go to <https://github.com/ranvit38-ops/Freelancing>
-2. Switch the branch dropdown to `claude/labflow-product-spec-665sne`
+2. Make sure the branch dropdown shows `claude/keen-ritchie-708xat` (the main branch)
 3. Click the green **Code** button → **Codespaces** tab → **Create codespace**
 4. Wait a few minutes. It installs dependencies and seeds the demo lab for you.
 5. In the terminal at the bottom, run:
