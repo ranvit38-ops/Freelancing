@@ -1012,6 +1012,23 @@ await step('LabBot panel answers a question (streaming)', async () => {
   await expectText(P, 'Fake LabBot answer', 30_000);
 });
 
+await step('LabBot commands: / lists them, /help explains, Up brings back the last question, /new clears', async () => {
+  const panel = P.locator('#labbot-panel');
+  const box = P.locator('#labbot-question');
+  await box.fill('/');
+  await P.locator('[data-labbot-commands]').waitFor({ timeout: 5000 });
+  assert((await P.locator('[data-labbot-commands] li').count()) >= 4, 'the command list is short');
+  await box.fill('/help');
+  await box.press('Enter');
+  await expectText(panel, 'Press ↑ in an empty box');
+  // The question asked in the step before is one Up away.
+  await box.fill('');
+  await box.press('ArrowUp');
+  assert((await box.inputValue()).includes('raw data for batch 1'), `Up gave ${JSON.stringify(await box.inputValue())}`);
+  await box.fill('/new');
+  await box.press('Enter');
+  assert(!(await panel.innerText()).includes('Fake LabBot answer'), '/new left the conversation');
+});
 await step('LabBot fills things in: nothing saved until each card is saved, a run opens in the form', async () => {
   await P.goto(`${BASE}/dashboard`);
   // The dashboard's shortcut opens LabBot already in fill mode.

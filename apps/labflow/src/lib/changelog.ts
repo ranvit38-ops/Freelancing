@@ -10,6 +10,11 @@ export type ChangelogEntry = { date: string; title: string; body: string };
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-16',
+    title: 'LabBot commands and question history',
+    body: 'Type / in LabBot for quick commands: /fill to turn what you did into records, /ask, /photo, /new and /help. Press the up arrow in an empty box to bring back what you asked before.',
+  },
+  {
+    date: '2026-12-16',
     title: 'Export the whole lab record',
     body: 'Owners and admins can download everything as one zip from Settings: spreadsheets of every experiment, note and sample, every protocol version, and the uploaded files. It opens without Labquill.',
   },

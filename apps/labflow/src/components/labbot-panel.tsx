@@ -7,6 +7,7 @@ import { Button, Textarea, cx } from './ui';
 import { FillResult } from './labbot-fill';
 import { planAction, type PlanState } from '@/server/actions/assistant';
 import { MAX_PHOTOS, PhotoError, shrinkPhoto, type Photo } from '@/lib/labbot-photos';
+import { LABBOT_COMMANDS, caretAtEdge, commandSuggestions, parseCommand, stepHistory } from '@/lib/labbot-commands';
 import { useDictation } from './use-dictation';
 
 const OPEN_KEY = 'labvia-labbot-open';
@@ -150,8 +151,8 @@ export function LabBotPanel({
     setTurns((all) => all.map((t, i) => (i === index ? { ...t, ...change } : t)));
   }
 
-  async function fill() {
-    const request = draft.trim();
+  async function fill(text?: string) {
+    const request = (text ?? draft).trim();
     const sending = photos;
     if ((!request && !sending.length) || busy || !configured) return;
     dictation.stop();
@@ -176,10 +177,52 @@ export function LabBotPanel({
     box.current?.focus();
   }
 
-  async function ask(event?: React.FormEvent) {
+  /** Earlier questions and requests, newest first, for Up and Down in the box. */
+  const sent = useRef<string[]>([]);
+  const historyAt = useRef(-1);
+
+  /** The box was sent: a `/` command, or a question or request. */
+  function submit(event?: React.FormEvent) {
     event?.preventDefault();
-    if (mode === 'fill') return fill();
-    const question = draft.trim();
+    const command = parseCommand(draft);
+    if (command) return runCommand(command.command.name, command.text);
+    if (draft.trim()) sent.current = [draft.trim(), ...sent.current.filter((q) => q !== draft.trim())].slice(0, 50);
+    historyAt.current = -1;
+    return ask();
+  }
+
+  function runCommand(name: string, text: string) {
+    setDraft('');
+    if (name === 'fill') {
+      chooseMode('fill');
+      if (text) void fill(text);
+    } else if (name === 'ask') {
+      chooseMode('ask');
+      if (text) void ask(undefined, text, true);
+    } else if (name === 'photo') {
+      chooseMode('fill');
+      setTimeout(() => picker.current?.click(), 0);
+    } else if (name === 'new') {
+      abort.current?.abort();
+      setTurns([]);
+      setFills([]);
+    } else {
+      setTurns((all) => [
+        ...all,
+        {
+          question: '/help',
+          answer: ['Type a question to ask, or use a command:', ...LABBOT_COMMANDS.map((c) => `- **/${c.name}**${c.takesText ? ' …' : ''}: ${c.description}`), '', 'Press ↑ in an empty box to bring back what you asked before.'].join('\n'),
+          done: true,
+        },
+      ]);
+    }
+    box.current?.focus();
+  }
+
+  async function ask(event?: React.FormEvent, text?: string, asQuestion = false) {
+    event?.preventDefault();
+    if (mode === 'fill' && !asQuestion) return fill();
+    const question = (text ?? draft).trim();
     if (!question || busy || !configured) return;
     dictation.stop();
     const history = turns.filter((t) => t.done && !t.error).map(({ question, answer }) => ({ question, answer }));
@@ -419,7 +462,28 @@ export function LabBotPanel({
           )}
         </div>
 
-        <form onSubmit={ask} className="border-t border-line px-4 py-3">
+        <form onSubmit={submit} className="relative border-t border-line px-4 py-3">
+          {commandSuggestions(draft).length ? (
+            <ul role="listbox" aria-label="Commands" data-labbot-commands className="absolute inset-x-4 bottom-full mb-1 overflow-hidden rounded-lg border border-line bg-surface shadow-lg">
+              {commandSuggestions(draft).map((c) => (
+                <li key={c.name} role="option" aria-selected={false}>
+                  <button
+                    type="button"
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => {
+                      if (c.takesText) setDraft(`/${c.name} `);
+                      else runCommand(c.name, '');
+                      box.current?.focus();
+                    }}
+                    className="flex w-full items-baseline gap-2 px-3 py-1.5 text-left text-sm hover:bg-raised"
+                  >
+                    <span className="font-medium">/{c.name}</span>
+                    <span className="truncate text-xs text-muted">{c.description}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : null}
           <label className="sr-only" htmlFor="labbot-question">
             {mode === 'fill' ? 'What to record' : 'Question'}
           </label>
@@ -451,15 +515,40 @@ export function LabBotPanel({
               onKeyDown={(e) => {
                 if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
                   e.preventDefault();
-                  void ask();
+                  void submit();
+                  return;
+                }
+                // Tab finishes a command being typed: "/f" becomes "/fill ".
+                const [only] = commandSuggestions(draft);
+                if (e.key === 'Tab' && only && commandSuggestions(draft).length === 1) {
+                  e.preventDefault();
+                  if (only.takesText) setDraft(`/${only.name} `);
+                  else runCommand(only.name, '');
+                  return;
+                }
+                if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+                  const el = e.currentTarget;
+                  const older = e.key === 'ArrowUp';
+                  const step = stepHistory({
+                    sent: sent.current,
+                    index: historyAt.current,
+                    value: draft,
+                    older,
+                    caretAtEdge: caretAtEdge(el.value, el.selectionStart, el.selectionEnd, older),
+                  });
+                  if (step) {
+                    e.preventDefault();
+                    historyAt.current = step.index;
+                    setDraft(step.value);
+                  }
                 }
               }}
               placeholder={
                 mode === 'fill'
                   ? 'Tell LabBot what you did or what needs doing…'
                   : turns.length > 0
-                    ? 'Ask a follow-up…'
-                    : 'Ask LabBot anything about your lab…'
+                    ? 'Ask a follow-up… (/ for commands)'
+                    : 'Ask LabBot anything, or type / for commands…'
               }
               className="!min-h-[2.75rem] flex-1 resize-none text-sm"
               disabled={!configured}
