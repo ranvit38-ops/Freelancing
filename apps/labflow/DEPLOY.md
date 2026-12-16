@@ -1,5 +1,29 @@
 # Putting Labquill on the internet
 
+## The short way: one account, two answers, about 10 minutes
+
+1. Make a Claude API key at console.anthropic.com, and set a monthly spend
+   limit there (for example $20).
+2. Make a Render account (a parent or guardian's, if a card is needed).
+3. Render dashboard → **New → Blueprint** → pick this repository and the
+   branch `claude/keen-ritchie-708xat`.
+4. Render asks for two things: paste the Claude key, and type your own email.
+5. Press **Apply**. Render creates the database, the disk, the secret keys
+   and the site, and builds it. The address it shows (something like
+   `https://labvia.onrender.com`) is the site.
+6. Sign up there with your own email, then open **Settings → Test the AI
+   connection**.
+
+Cost: about $7 for the site, about $6 for the database and $2.50 for the
+disk, a month, plus what the AI uses (capped by the daily limit and your
+spend limit). Check Render's pricing page for current figures.
+
+What this leaves out, on purpose, until you want it: email (invitations still
+work, by a link you pass on; password reset needs email), Google sign-in,
+your own domain and PayPal. Each is a few values added under the service's
+**Environment** tab later; the sections below say which.
+
+
 Nothing here depends on GitHub once the site is running. GitHub stores the
 source. A host runs it. Those are different jobs, and the site does not need a
 Codespace open to stay up.
