@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Gets LabFlow running from any starting state, and leaves the server up.
+# Gets Labquill running from any starting state, and leaves the server up.
 #
 #   bash .devcontainer/setup.sh
 #
 # Safe to re-run. It will not reseed over data you already have.
 set -uo pipefail
-cd "$(dirname "$0")/../apps/labflow" || exit 1
+cd "$(dirname "$0")/../apps/labquill" || exit 1
 
 # Container creation calls this with --no-start: it must return, not block on a
 # server. A person running it by hand wants the server, so that is the default.
@@ -66,15 +66,15 @@ URL=""
 for candidate in \
   "$ENV_URL" \
   "${DATABASE_URL:-}" \
-  "postgres://postgres:postgres@localhost:5432/labflow" \
-  "postgres://postgres@localhost:5432/labflow" \
-  "postgres://postgres:postgres@db:5432/labflow"
+  "postgres://postgres:postgres@localhost:5432/labquill" \
+  "postgres://postgres@localhost:5432/labquill" \
+  "postgres://postgres:postgres@db:5432/labquill"
 do
   [ -n "$candidate" ] || continue
   if reachable "$candidate"; then URL="$candidate"; break; fi
 done
 
-# A server may be up while the labflow database itself is missing. Create it
+# A server may be up while the labquill database itself is missing. Create it
 # rather than installing a second PostgreSQL beside the one already running.
 if [ -z "$URL" ]; then
   for admin in \
@@ -82,16 +82,16 @@ if [ -z "$URL" ]; then
     "postgres://postgres@localhost:5432/postgres"
   do
     if reachable "$admin"; then
-      echo "    Server is up but the labflow database is missing — creating it."
+      echo "    Server is up but the labquill database is missing — creating it."
       DATABASE_URL="$admin" node -e "
         const { Client } = require('pg');
         const c = new Client({ connectionString: process.env.DATABASE_URL });
         c.connect()
-          .then(() => c.query('create database labflow'))
+          .then(() => c.query('create database labquill'))
           .then(() => c.end())
           .catch(() => process.exit(0));
       " 2>/dev/null
-      URL="${admin%/postgres}/labflow"
+      URL="${admin%/postgres}/labquill"
       reachable "$URL" || URL=""
       [ -n "$URL" ] && break
     fi
@@ -104,10 +104,10 @@ if [ -z "$URL" ] && [ -d /etc/postgresql ]; then
   echo "    PostgreSQL is installed but stopped — starting it."
   $SUDO service postgresql start >/dev/null 2>&1
   as_postgres psql -qc "ALTER USER postgres PASSWORD 'postgres';" >/dev/null 2>&1
-  as_postgres createdb labflow >/dev/null 2>&1
+  as_postgres createdb labquill >/dev/null 2>&1
   for candidate in \
-    "postgres://postgres:postgres@localhost:5432/labflow" \
-    "postgres://postgres@localhost:5432/labflow"
+    "postgres://postgres:postgres@localhost:5432/labquill" \
+    "postgres://postgres@localhost:5432/labquill"
   do
     if reachable "$candidate"; then URL="$candidate"; break; fi
   done
@@ -125,8 +125,8 @@ if [ -z "$URL" ]; then
   }
   $SUDO service postgresql start
   as_postgres psql -qc "ALTER USER postgres PASSWORD 'postgres';"
-  as_postgres createdb labflow 2>/dev/null
-  URL="postgres://postgres:postgres@localhost:5432/labflow"
+  as_postgres createdb labquill 2>/dev/null
+  URL="postgres://postgres:postgres@localhost:5432/labquill"
   if ! reachable "$URL"; then
     echo "    PostgreSQL is installed but not accepting connections. Send me this output."
     exit 1
@@ -142,7 +142,7 @@ elif [ ! -f .env.local ] || ! grep -q DATABASE_URL .env.local; then
   {
     printf 'DATABASE_URL="%s"\n\n' "$URL"
     printf '# Explore the whole paid product locally. Ignored in production.\n'
-    printf 'LABFLOW_DISABLE_PAYWALL="1"\n\n'
+    printf 'LABQUILL_DISABLE_PAYWALL="1"\n\n'
     printf '# Optional. Without a key LabBot says so rather than inventing an answer.\n'
     printf 'ANTHROPIC_API_KEY=""\n'
   } > .env.local
@@ -169,7 +169,7 @@ fi
 
 if [ "$START" = "0" ]; then
   echo ""
-  echo "  Setup complete. Start LabFlow with:  bash .devcontainer/setup.sh"
+  echo "  Setup complete. Start Labquill with:  bash .devcontainer/setup.sh"
   echo ""
   exit 0
 fi
@@ -179,7 +179,7 @@ cat <<'MSG'
   Ready. Starting the server now.
   Click "Open in Browser" on the popup, then log in as:
 
-      demo@labflow.test  /  demo-password-1
+      demo@labquill.test  /  demo-password-1
 
   Leave this terminal running. Ctrl-C stops the site.
 

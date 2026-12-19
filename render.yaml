@@ -3,7 +3,7 @@
 #   Render dashboard → New → Blueprint → pick this repository.
 #
 # This file lives at the repository root because that is the only place Render
-# looks for it, even though everything it describes is in apps/labflow. The
+# looks for it, even though everything it describes is in apps/labquill. The
 # rootDir below is what points the build at the right directory.
 #
 # Render reads this file and proposes the service already configured: the right
@@ -21,7 +21,7 @@
 # later under the service's Environment tab, when you want it. DEPLOY.md lists
 # each one; the site says plainly when one is missing rather than breaking.
 #
-# To run the paid product instead of a pilot, set LABFLOW_PILOT_MODE to an empty
+# To run the paid product instead of a pilot, set LABQUILL_PILOT_MODE to an empty
 # value in the dashboard afterwards. Everything else is identical: a pilot is
 # the same deployment with one flag.
 
@@ -34,7 +34,7 @@ services:
     # the difference between a researcher trying it and closing the tab.
     plan: starter
     region: oregon
-    rootDir: apps/labflow
+    rootDir: apps/labquill
     dockerfilePath: ./Dockerfile
     dockerContext: .
     healthCheckPath: /
@@ -47,7 +47,7 @@ services:
     envVars:
       # The pilot: every workspace on the top plan, free, no expiry, and the
       # billing page replaced by the four questions.
-      - key: LABFLOW_PILOT_MODE
+      - key: LABQUILL_PILOT_MODE
         value: "1"
       # Must match the disk mount path above.
       - key: UPLOAD_DIR
@@ -59,9 +59,9 @@ services:
           property: connectionString
       # Made up once by Render. Never change them afterwards: the first locks
       # labs' own Claude keys, the second guards the notification email job.
-      - key: LABFLOW_ENCRYPTION_KEY
+      - key: LABQUILL_ENCRYPTION_KEY
         generateValue: true
-      - key: LABFLOW_CRON_SECRET
+      - key: LABQUILL_CRON_SECRET
         generateValue: true
       # Asked for when you create the Blueprint: your Claude API key, from
       # console.anthropic.com. Set a monthly spend limit there too.
@@ -69,14 +69,14 @@ services:
         sync: false
       # Asked for too: your own address. Signing in with it (by Google, or
       # after one "Forgot password") opens the Owner page.
-      - key: LABFLOW_OWNER_EMAIL
+      - key: LABQUILL_OWNER_EMAIL
         sync: false
       # The most AI requests the whole site makes on your key in a day.
-      - key: LABFLOW_AI_DAILY_LIMIT
+      - key: LABQUILL_AI_DAILY_LIMIT
         value: "400"
       # The model for analysis and filling in forms; LabBot chat uses a
       # faster one. Change here and redeploy.
-      - key: LABFLOW_AI_MODEL
+      - key: LABQUILL_AI_MODEL
         value: claude-opus-5-5
       # The site's address is read from RENDER_EXTERNAL_URL, which Render sets
       # itself. Set NEXT_PUBLIC_APP_URL only once you add your own domain.

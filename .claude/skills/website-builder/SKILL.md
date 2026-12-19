@@ -1,12 +1,12 @@
 ---
 name: website-builder
-description: Build a real web app or SaaS site (also "app builder") on Next.js + Postgres, deployed to Vercel with Stripe payments, the way Labquill (apps/labflow) is built. Use when starting a new site or app, adding accounts, payments, file uploads, AI features or deploying, or when asked to "build an app/website like this".
+description: Build a real web app or SaaS site (also "app builder") on Next.js + Postgres, deployed to Vercel with Stripe payments, the way Labquill (apps/labquill) is built. Use when starting a new site or app, adding accounts, payments, file uploads, AI features or deploying, or when asked to "build an app/website like this".
 ---
 
 # Website / app builder
 
 Stack: Next.js App Router + TypeScript + Tailwind, Postgres (Neon on Vercel) with
-Drizzle, zod, Stripe, Vercel. Worked example for every rule: `apps/labflow/`.
+Drizzle, zod, Stripe, Vercel. Worked example for every rule: `apps/labquill/`.
 
 ## Order of work
 
