@@ -1,7 +1,7 @@
 # Putting Labquill on the internet
 
 Two ways, both tested: **Vercel** (free for a non-commercial pilot) or
-**Render** (about $15 a month, one always-on server). Payments are Stripe on
+**Render** (about $8.25 a month, one always-on server). Payments are Stripe on
 either; BILLING.md has those steps.
 
 ## Vercel, with Neon for the database (free for a pilot)
