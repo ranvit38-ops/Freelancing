@@ -1,10 +1,10 @@
 {
-  "name": "LabFlow",
-  "image": "mcr.microsoft.com/devcontainers/typescript-node:1-20-bookworm",
+  "name": "Labquill",
+  "image": "mcr.microsoft.com/devcontainers/typescript-node:1-22-bookworm",
   "forwardPorts": [3001],
   "portsAttributes": {
     "3001": {
-      "label": "LabFlow",
+      "label": "Labquill",
       "onAutoForward": "openPreview"
     }
   },

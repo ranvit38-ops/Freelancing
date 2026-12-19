@@ -2,6 +2,11 @@
 
 Turn experiments into a living research record.
 
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/ranvit38-ops/Freelancing?ref=claude/keen-ritchie-708xat)
+
+In the codespace terminal run `bash .devcontainer/setup.sh`, open the port 3001
+popup, and log in as `demo@labflow.test` / `demo-password-1`.
+
 Labquill is a research workflow system for university labs. It connects
 **Project → Experiment → Protocol → Samples → Data → Results → Interpretation →
 Next steps** into one structured, persistent record, then helps researchers read

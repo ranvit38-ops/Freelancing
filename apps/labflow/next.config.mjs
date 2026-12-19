@@ -38,7 +38,7 @@ const proxyOrigins = [
  * reset or calendar token in a URL cannot leak through a Referer. Browsers
  * may not guess a file's type, and the site is HTTPS-only once visited.
  * A full Content-Security-Policy would also have to allow Google Sheets,
- * Drive, YouTube and PayPal, and is left until it can be tested against all
+ * Drive, YouTube and Stripe, and is left until it can be tested against all
  * of them; frame-ancestors is the part that guards against clickjacking.
  */
 const frameAncestors = { key: 'Content-Security-Policy', value: "frame-ancestors 'self'" };
@@ -56,7 +56,7 @@ const extra = (process.env.LABFLOW_ALLOWED_ORIGINS ?? '')
   .filter(Boolean);
 
 /**
- * The deployed domain is already declared once, for PayPal redirects and email
+ * The deployed domain is already declared once, for Stripe redirects and email
  * links. Deriving the allowed origin from it means a real deployment needs no
  * second variable saying the same thing, and forms do not silently fail on a
  * host that terminates TLS in front of the app.
