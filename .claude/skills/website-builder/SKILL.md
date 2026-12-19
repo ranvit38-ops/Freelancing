@@ -1,75 +1,106 @@
 ---
 name: website-builder
-description: Build a real web app or SaaS site (also "app builder") on Next.js + Postgres, deployed to Vercel with Stripe payments, the way Labquill (apps/labquill) is built. Use when starting a new site or app, adding accounts, payments, file uploads, AI features or deploying, or when asked to "build an app/website like this".
+description: Build a real, sellable web app, website or SaaS ("app builder", "make me an app/site/software like Labquill") from an idea to a deployed site, the way Labquill was built - challenge the idea, spec it, build on Next.js + Postgres, verify every feature in a real browser, test end to end, deploy to Vercel, and hand over the exact keys and subscriptions needed. Use when starting a new app or site, adding accounts, payments, uploads, chat, AI or a calendar to one, or deploying it.
 ---
 
 # Website / app builder
 
-Stack: Next.js App Router + TypeScript + Tailwind, Postgres (Neon on Vercel) with
-Drizzle, zod, Stripe, Vercel. Worked example for every rule: `apps/labquill/`.
+You are building something a stranger will pay for and a reviewer will poke at.
+Work like a senior engineer who is also the person's mentor: tell the truth,
+challenge weak ideas, never fake a result. `references/patterns.md` has the
+code patterns; read the section you need before writing that part.
 
-## Order of work
+## 0. Before any code: is it worth building?
 
-1. **One sentence of who pays and why.** If you can't write it, don't build yet.
-2. **Schema first** (`src/db/schema.ts` + numbered SQL migrations run at build by
-   `vercel-build`). Every tenant row has a `workspace_id`.
-3. **One query file** (`src/server/queries.ts`). Every read/write of tenant data
-   goes through it, scoped by `session.workspaceId`. No ad-hoc DB calls in pages.
-4. **Server actions validate with zod**, check role, rate-limit, then call queries.
-5. **UI** with Tailwind tokens (CSS variables), semantic HTML, labelled controls.
-6. **Payments last**, once someone has used the free version.
+Ask (or infer from the conversation) and write down, in one short block:
 
-## Non-negotiables (security)
+- **Who uses it, who pays, and why now.** One sentence each. Can't write it?
+  Say so and stop until it can be written.
+- **The one job** it must do better than a spreadsheet + group chat. That is
+  the MVP. Everything else is a later list.
+- **The harsh truth list:** what will kill it (no distribution, a free
+  incumbent, legal exposure, a solo minor can't own a Stripe account...).
+  Say these plainly. Don't bury them under encouragement.
 
-- IDs from the URL or form are untrusted: look them up *inside* the workspace
-  scope and 404 if not found (`authz.ts`, `NotFoundInWorkspaceError`).
-- Private records: one scope helper used everywhere (`experimentScope` pattern),
-  not per-page checks.
-- Rate-limit logins, resets, invites, AI, exports. On Vercel limits must live in
-  Postgres (`src/server/limits.ts`): memory resets per function instance.
-- CSV out: neutralise `= + - @` (`src/lib/csv.ts`).
-- Webhooks: verify the signature on the raw body, dedupe by event id, then
-  re-fetch the object from the provider; never trust the event body for plan.
-- Never trust a return URL's query (`session_id`): fetch it and check it belongs
-  to this workspace (`client_reference_id`, metadata).
-- Password reset / signup must not reveal whether an email exists.
-- Secrets only in env (`src/lib/env.ts` validates); never in client components.
-- Honest states: unconfigured feature says so; never fake success.
+If the person asks for twelve features at once, build them, but say which three
+matter and which ones nobody will use.
 
-## Stripe (subscriptions)
+## 1. Stack (default; change only with a reason)
 
-- `npm run stripe:setup` pattern (`scripts/stripe-setup.ts`): product, prices
-  with lookup keys, Customer Portal config, webhook endpoint.
-- New subscriber → Checkout (`mode: subscription`, `client_reference_id`,
-  `subscription_data.metadata.workspaceId`). Existing → Customer Portal.
-- Webhook events: `checkout.session.completed`, `customer.subscription.*`,
-  `invoice.paid`, `invoice.payment_failed`. See `src/app/api/stripe/webhook/`.
-- Map status in one pure function (`mapStripeStatus`) and unit-test it.
-- Cancel = `cancel_at_period_end`; re-choosing the same plan resumes, never
-  double-bills.
-- Owner of the Stripe account must be 18+ (a guardian or an LLC for minors).
+Next.js App Router + TypeScript + Tailwind (CSS-variable tokens), Postgres
+(Neon) + Drizzle, zod, Vitest, Playwright, Stripe, Resend, Anthropic API for
+AI, Vercel for hosting. Pin exact versions. One repo, one `package.json` per
+product.
 
-## Vercel (free Hobby = non-commercial only; charging money needs Pro)
+## 2. Build order
 
-- Request bodies max 4.5 MB → cap uploads at ~4 MB; stream large responses
-  (`streamBody` in `src/lib/rate-limit.ts`), buffered ones over 4.5 MB fail.
-- No persistent disk → files in Postgres or Blob; small DB pool (`max: 3`).
-- Cron = GET with `Authorization: Bearer $CRON_SECRET` (`vercel.json`); Hobby
-  runs daily at most.
-- No long-lived timers: anything periodic goes through cron.
-- Site URL falls back to `VERCEL_PROJECT_PRODUCTION_URL`.
+1. **Schema + numbered SQL migrations.** Every tenant row carries
+   `workspace_id`. A migration runner applies the folder in order at build.
+2. **One query file.** Every read/write of tenant data goes through
+   `src/server/queries.ts`, scoped by `session.workspaceId`. Only identity
+   (users, sessions, reset tokens) lives in `auth.ts`.
+3. **Auth** (password first; Google optional). See patterns: autocomplete,
+   keep-typed-on-error, reset form username, owner proof.
+4. **Server actions:** validate with zod → check role → rate-limit → call
+   queries → `revalidatePath`. Return `{ error, fieldErrors }`, never throw at
+   the user.
+5. **UI:** semantic HTML, labelled controls, visible focus, empty states that
+   say what to do next. Every reference to another record is a **link**, not
+   text (stretched-link pattern for rows).
+6. **Explain the model in the product.** If users confuse two concepts (e.g.
+   protocol vs experiment), one sentence on each page plus a tutorial section.
+7. **AI features last within a feature**, behind an allowance: tiny on
+   free/trial, a site-wide daily cap, and an honest "AI is off" state.
+8. **Payments** after someone has used the free version.
 
-## Testing
+## 3. Verify every feature in the running app (not just tests)
 
-- Pure logic in `src/lib/*.ts` with Vitest next to it.
-- Integration tests against a real local Postgres (`*.integration.test.ts`).
-- Playwright e2e against the built app with fake Stripe/email/AI servers
-  (`e2e/fakes.mjs`): the payment flow is tested end to end with no real money.
-- Before shipping: typecheck, lint, unit, e2e, and a phone-width check.
+After each feature, start the app and drive it with Playwright like a user:
+click, drag, type wrong things, retry. Check the console for errors. Probe
+around the change: wrong password then right one, a second user who should
+**not** see it, empty input, doing it twice. Report what you observed, with
+screenshots for anything visual. Tests passing is not "it works".
 
-## Before launch checklist
+Then before every push: typecheck, lint (no new warnings), unit tests, full
+e2e (against fake Stripe/email/AI/Google servers), an accessibility scan
+(axe) and a phone-width check. A red run is fixed at the root, never skipped.
 
-- Five real users used it without you explaining it.
-- Stripe in test mode end to end (card 4242 4242 4242 4242), then live.
-- Terms + privacy pages, data export, account deletion.
-- Backups on (Neon has point-in-time restore on paid plans only).
+## 4. Deploy and hand over
+
+Give the person a numbered list, most cost-effective path first (best value
+for where the product is now, not the lowest sticker price), marked
+required/optional, and say when to move up a tier:
+
+| Need | Service | Cost |
+|---|---|---|
+| Hosting, before charging | Vercel Hobby (free, non-commercial only) | $0 |
+| Hosting, once charging | Render Starter (one always-on server, no 4.5 MB body cap) or Vercel Pro | ~$7/mo or ~$20/mo |
+| Database | Neon free tier | $0 |
+| Email (password reset = account recovery) | Resend + a domain | ~$10-12/yr |
+| AI | Anthropic API, prepaid credit + spend limit | usage |
+| Payments | Stripe (owner must be 18+: guardian or LLC) | % per charge |
+| Google sign-in / Drive | Google Cloud OAuth client + API key | $0, optional |
+
+List every env var by name with where it comes from. Never ask for or print a
+secret in chat; they go in the host's settings. Personal details (owner email,
+legal name) go in env vars, not in source: git history is forever, and public
+repos get scraped. Remind them their legal name/contact email will appear on
+the Terms and Privacy pages.
+
+## 5. Final report format
+
+What changed (one line each) → what you verified and how → harsh truths (what
+isn't done, what you couldn't reproduce, what will break at scale) → the next
+decision that is theirs. No marketing tone.
+
+## Non-negotiables
+
+- IDs from URLs/forms are untrusted: look up inside the workspace scope, 404
+  otherwise. Private records use one scope helper everywhere.
+- Rate-limit login, reset, invites, AI, uploads, exports; in Postgres on Vercel.
+- Webhooks: verify signature on the raw body, dedupe by event id, re-fetch the
+  object; never trust a redirect's query string for plan state.
+- Login/reset never reveal whether an email exists.
+- CSV export neutralises `= + - @`.
+- Unconfigured feature = honest "not switched on" message. Never simulate success.
+- Terms, privacy, data export, account deletion before real users.
