@@ -9,6 +9,16 @@ export type ChangelogEntry = { date: string; title: string; body: string };
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: '2026-12-19',
+    title: 'Labquill 2.0: a calendar you drag on, group chats, and materials from a PDF',
+    body: 'Drag across the week view to book time, then click an event to change it. Start a named group chat with just the people you pick. Upload your materials list as a PDF or spreadsheet and the items are added for you. LabBot can listen and answer out loud, and lab owners see each person\'s task progress and hear when work is finished.',
+  },
+  {
+    date: '2026-12-19',
+    title: 'Everything links to everything',
+    body: 'Every experiment links to its project and its protocol, and each project lists the protocols it used. The guide now explains the difference: a protocol is the method you reuse; an experiment is one run of it, with its own results.',
+  },
+  {
     date: '2026-12-16',
     title: 'LabBot commands and question history',
     body: 'Type / in LabBot for quick commands: /fill to turn what you did into records, /ask, /photo, /new and /help. Press the up arrow in an empty box to bring back what you asked before.',

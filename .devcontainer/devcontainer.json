@@ -1,7 +1,9 @@
 {
-  "name": "Labquill",
+  "name": "Labquill 2.0",
   "image": "mcr.microsoft.com/devcontainers/typescript-node:1-22-bookworm",
-  "forwardPorts": [3001],
+  "forwardPorts": [
+    3001
+  ],
   "portsAttributes": {
     "3001": {
       "label": "Labquill",
@@ -11,9 +13,13 @@
   "waitFor": "postCreateCommand",
   "postCreateCommand": "bash .devcontainer/setup.sh --no-start",
   "postStartCommand": "sudo service postgresql start || true",
+  "postAttachCommand": "cd apps/labquill && printf '\\n  Labquill 2.0 is starting. It opens in a new tab in about a minute.\\n  Log in as  demo@labquill.test  /  demo-password-1\\n  Keep this terminal open. Nothing opened? Ports tab -> 3001 -> globe icon.\\n\\n' && npm run dev",
   "customizations": {
     "vscode": {
-      "extensions": ["dbaeumer.vscode-eslint", "bradlc.vscode-tailwindcss"]
+      "extensions": [
+        "dbaeumer.vscode-eslint",
+        "bradlc.vscode-tailwindcss"
+      ]
     }
   },
   "remoteUser": "node"

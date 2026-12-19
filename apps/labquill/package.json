@@ -1,6 +1,6 @@
 {
   "name": "labquill",
-  "version": "0.1.0",
+  "version": "2.0.0",
   "private": true,
   "description": "Labquill \u2014 turn experiments into a living research record.",
   "scripts": {
