@@ -624,6 +624,8 @@ export const events = pgTable(
     onDate: date('on_date').notNull(),
     /** "HH:MM" in the lab's local time, or null for all day. */
     atTime: text('at_time'),
+    /** "HH:MM" when it was given a length, else null. */
+    endTime: text('end_time'),
     notes: text('notes'),
     createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
     createdAt: createdAt(),
@@ -955,4 +957,19 @@ export const notifications = pgTable(
     createdAt: createdAt(),
   },
   (t) => ({ userIdx: index('notifications_user_idx').on(t.userId, t.workspaceId, t.createdAt) }),
+);
+
+/** A name for a group conversation; its members are its dm key. See migration 0032. */
+export const chatGroups = pgTable(
+  'chat_groups',
+  {
+    workspaceId: uuid('workspace_id')
+      .notNull()
+      .references(() => workspaces.id, { onDelete: 'cascade' }),
+    dmKey: text('dm_key').notNull(),
+    name: text('name').notNull(),
+    createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
+    createdAt: createdAt(),
+  },
+  (t) => ({ pk: primaryKey({ columns: [t.workspaceId, t.dmKey] }) }),
 );

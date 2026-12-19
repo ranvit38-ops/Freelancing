@@ -5,7 +5,7 @@
   "portsAttributes": {
     "3001": {
       "label": "Labquill",
-      "onAutoForward": "openPreview"
+      "onAutoForward": "openBrowser"
     }
   },
   "waitFor": "postCreateCommand",

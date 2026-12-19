@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { HowItFits } from '@/components/how-it-fits';
 import { Badge, ButtonLink, Card, EmptyState, PageHeader } from '@/components/ui';
 import { requireSession } from '@/server/authz';
 import { listProtocols } from '@/server/queries';
@@ -14,9 +15,10 @@ export default async function ProtocolsPage() {
     <>
       <PageHeader
         title="Protocols"
-        description="Versioned methods. Experiments reference the exact version they followed."
+        description="Your lab’s methods, written once and reused. Each experiment says which version it followed, so changing a protocol never rewrites old runs."
         actions={<ButtonLink href="/protocols/new">New protocol</ButtonLink>}
       />
+      <HowItFits current="protocols" compact />
       <Card>
         {protocols.length === 0 ? (
           <EmptyState

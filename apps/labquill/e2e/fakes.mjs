@@ -75,6 +75,20 @@ function fromSchema(schema, key = 'value') {
   return `Fake ${key}`;
 }
 
+/** A materials list: two items, one with a lot; says whether a PDF reached the model. */
+function fakeMaterials(sent) {
+  const content = sent.messages?.[0]?.content;
+  const gotPdf = Array.isArray(content) && content.some((c) => c.type === 'document' && c.source?.media_type === 'application/pdf');
+  const blank = { category: '', supplier: '', catalogNumber: '', unit: '', storage: '', lotCode: '', quantity: '', expiresOn: '', notes: '' };
+  return {
+    items: [
+      { ...blank, name: 'Fake Tris base', supplier: 'Sigma', catalogNumber: 'T1503', unit: 'g', storage: 'Shelf 3', lotCode: 'SLCD1234', quantity: '500', expiresOn: '2027-06-30', notes: gotPdf ? 'read from a PDF' : 'read from text' },
+      { ...blank, name: 'Fake anti-GFP antibody', category: 'antibody', storage: '-20 freezer B, box 4' },
+    ],
+    unreadable: '',
+  };
+}
+
 /** Answers every JSON shape the app parses without a schema. */
 const LOOSE_JSON = {
   summary: 'Fake summary of the run.',
@@ -165,6 +179,8 @@ serve(4555, (req, res, sent) => {
     ? ''
     : /You help a researcher record their lab work/.test(String(sent.system ?? ''))
       ? JSON.stringify(labbotPlan(prompt))
+      : /materials document into inventory records/.test(String(sent.system ?? ''))
+        ? JSON.stringify(fakeMaterials(sent))
       : schema
         ? JSON.stringify(fromSchema(schema))
       : /briefing/i.test(prompt)

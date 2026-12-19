@@ -30,6 +30,8 @@ export function FileDrop({
   const [notice, setNotice] = useState<string | null>(null);
   const [progress, setProgress] = useState<string | null>(null);
   const [errors, setErrors] = useState<string[]>([]);
+  // Files dropped before anyone was picked wait here instead of being lost.
+  const [waiting, setWaiting] = useState<File[]>([]);
 
   // Files chosen before this page's scripts loaded (a slow phone, a busy
   // laptop) sit in the input without a change event ever reaching us; pick
@@ -49,9 +51,11 @@ export function FileDrop({
     setErrors([]);
     setNotice(null);
     if (!into && audience.value === 'people' && audience.chosen.length === 0) {
-      setErrors(['Pick at least one person to share with.']);
+      setWaiting(files);
+      if (input.current) input.current.value = '';
       return;
     }
+    setWaiting([]);
     const failed: string[] = [];
     let sent = 0;
     for (const [i, file] of files.entries()) {
@@ -144,6 +148,25 @@ export function FileDrop({
           onChoose={audience.setChosen}
         />
       )}
+      {waiting.length > 0 && audience.value === 'people' ? (
+        <div role="status" className="flex flex-wrap items-center gap-3 rounded-lg border border-accent/30 bg-accent/5 px-3 py-2 text-sm">
+          <span className="min-w-0 flex-1">
+            {waiting.length === 1 ? waiting[0]!.name : `${waiting.length} files`} ready.{' '}
+            {audience.chosen.length === 0 ? 'Tick the people it is for above, then share it.' : null}
+          </span>
+          <button
+            type="button"
+            disabled={audience.chosen.length === 0 || progress !== null}
+            onClick={() => void upload(waiting)}
+            className="h-8 rounded-lg bg-accent px-3 text-sm font-medium text-accent-fg hover:bg-accent-hover disabled:opacity-50"
+          >
+            Share {waiting.length === 1 ? 'it' : 'them'}
+          </button>
+          <button type="button" onClick={() => setWaiting([])} className="text-xs text-muted hover:text-fg">
+            Cancel
+          </button>
+        </div>
+      ) : null}
       {drive && !into ? <DriveImport {...drive} audience={audience} /> : null}
       {notice ? (
         <p role="status" className="rounded-lg bg-ok/10 px-3 py-2 text-sm text-ok">

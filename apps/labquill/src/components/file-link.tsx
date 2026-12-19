@@ -33,7 +33,7 @@ function loadText(id: string): Promise<string | null> {
 }
 
 /** What the hover card shows for one file. */
-function Preview({ id, filename, sourceUrl, isDocument }: Props) {
+function Preview({ id, filename, sourceUrl, isDocument, large }: Props & { large?: boolean }) {
   const kind = isDocument ? 'text' : fileKind(filename);
   const [text, setText] = useState<string | null | undefined>(undefined);
   const wantsText = !sourceUrl && (kind === 'text' || kind === 'table');
@@ -55,13 +55,17 @@ function Preview({ id, filename, sourceUrl, isDocument }: Props) {
   }
   if (kind === 'image') {
     // eslint-disable-next-line @next/next/no-img-element
-    return <img src={`/api/files/${id}`} alt="" className="max-h-64 w-full rounded-md object-contain" />;
+    return <img src={`/api/files/${id}`} alt="" className={cx(large ? 'max-h-[32rem]' : 'max-h-64', 'w-full rounded-md object-contain')} />;
   }
   if (kind === 'pdf') {
-    return <iframe title={`Preview of ${filename}`} src={`/api/files/${id}#toolbar=0&view=FitH`} className="h-72 w-full rounded-md bg-white" />;
+    return <iframe title={`Preview of ${filename}`} src={`/api/files/${id}#toolbar=0&view=FitH`} className={cx(large ? 'h-[32rem]' : 'h-72', 'w-full rounded-md bg-white')} />;
   }
   if (kind === 'video') {
-    return <video src={`/api/files/${id}`} muted autoPlay loop playsInline className="max-h-64 w-full rounded-md" />;
+    return large ? (
+      <video src={`/api/files/${id}`} controls playsInline className="max-h-[32rem] w-full rounded-md" />
+    ) : (
+      <video src={`/api/files/${id}`} muted autoPlay loop playsInline className="max-h-64 w-full rounded-md" />
+    );
   }
   if (wantsText) {
     if (text === undefined) return <p className="p-3 text-sm text-muted">Reading…</p>;
@@ -86,7 +90,11 @@ function Preview({ id, filename, sourceUrl, isDocument }: Props) {
         </div>
       );
     }
-    return <p className="line-clamp-[10] whitespace-pre-line p-3 text-xs leading-relaxed text-muted">{text.slice(0, 700)}</p>;
+    return large ? (
+      <p className="max-h-[32rem] overflow-y-auto whitespace-pre-line p-3 text-sm leading-relaxed">{text}</p>
+    ) : (
+      <p className="line-clamp-[10] whitespace-pre-line p-3 text-xs leading-relaxed text-muted">{text.slice(0, 700)}</p>
+    );
   }
   return <p className="p-3 text-sm text-muted">No preview for a .{fileTag(filename).toLowerCase()} file. Click to download it.</p>;
 }
@@ -167,5 +175,38 @@ export function FileThumb({ id, filename, isDocument, sourceUrl }: Pick<Props, '
     <span aria-hidden className={cx('grid h-9 w-9 shrink-0 place-items-center rounded-md text-[10px] font-bold', tone)}>
       {isDocument ? 'DOC' : sourceUrl ? 'LINK' : fileTag(filename)}
     </span>
+  );
+}
+
+/**
+ * A shared file that opens in place and stays open: click the card to read
+ * the PDF, look at the picture or scroll the sheet right there in the
+ * conversation, click again to fold it away. A hover card vanished the moment
+ * the pointer moved, which is no way to read a file.
+ */
+export function FileCard({ id, filename, size }: { id: string; filename: string; size?: string | null }) {
+  return (
+    <details data-file-card className="group/file mt-1 max-w-2xl rounded-lg border border-line bg-surface">
+      <summary className="flex cursor-pointer list-none items-center gap-2 px-3 py-1.5 text-xs hover:bg-raised [&::-webkit-details-marker]:hidden">
+        <span className="rounded bg-raised px-1.5 py-0.5 text-[10px] font-semibold text-muted">{fileTag(filename)}</span>
+        <span className="min-w-0 truncate font-medium">{filename}</span>
+        {size ? <span className="shrink-0 text-subtle">{size}</span> : null}
+        <span className="ml-auto shrink-0 font-medium text-accent">
+          <span className="group-open/file:hidden">View</span>
+          <span className="hidden group-open/file:inline">Close</span>
+        </span>
+      </summary>
+      <div className="border-t border-line p-2">
+        <Preview id={id} filename={filename} large />
+        <p className="mt-2 flex gap-3 px-1 text-xs">
+          <a href={`/files/${id}`} target="_blank" rel="noopener" className="font-medium text-accent hover:underline">
+            Open in a new tab
+          </a>
+          <a href={`/api/files/${id}`} download={filename} className="text-muted hover:text-fg hover:underline">
+            Download
+          </a>
+        </p>
+      </div>
+    </details>
   );
 }

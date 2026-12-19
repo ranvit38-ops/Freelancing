@@ -30,7 +30,9 @@ const navItems: NavItem[] = [
   { href: '/notifications', label: 'Notifications' },
   { href: '/start', label: 'Start here' },
   { href: '/projects', label: 'Projects' },
+  { href: '/experiments', label: 'Experiments' },
   { href: '/protocols', label: 'Protocols' },
+  { href: '/inventory', label: 'Materials' },
   { href: '/files', label: 'Files' },
   { href: '/team', label: 'People' },
 ];

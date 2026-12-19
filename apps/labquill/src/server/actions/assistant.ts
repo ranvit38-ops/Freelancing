@@ -173,7 +173,7 @@ export async function saveEventsAction(input: unknown): Promise<SaveResult> {
   const parsed = eventsInput.safeParse(input);
   if (!parsed.success) return { ok: false, error: 'Every event needs a name and a day.' };
   for (const e of parsed.data.events) {
-    await q.createEvent(session, { title: e.title, onDate: e.onDate, atTime: e.atTime || null, notes: e.notes || null });
+    await q.createEvent(session, { title: e.title, onDate: e.onDate, atTime: e.atTime || null, endTime: null, notes: e.notes || null });
   }
   revalidatePath('/calendar');
   revalidatePath('/dashboard');

@@ -74,6 +74,13 @@ export default async function ProjectOverviewPage(props: { params: Promise<{ pro
     acc[e.status] = (acc[e.status] ?? 0) + 1;
     return acc;
   }, {});
+  const protocolsUsed = [
+    ...new Map(
+      experiments
+        .filter((e) => e.protocolId && e.protocolName)
+        .map((e) => [e.protocolId as string, { id: e.protocolId as string, name: e.protocolName as string }]),
+    ).values(),
+  ].map((p) => ({ ...p, runs: experiments.filter((e) => e.protocolId === p.id).length }));
   const researchers = Array.from(
     new Set(experiments.map((e) => e.researcherName).filter((n): n is string => Boolean(n))),
   );
@@ -224,6 +231,31 @@ export default async function ProjectOverviewPage(props: { params: Promise<{ pro
               <Prose text={project.description} />
             </Card>
           ) : null}
+
+          <Card className="p-5" data-protocols-used>
+            <h2 className="mb-2 text-sm font-semibold tracking-tight">Protocols used</h2>
+            {protocolsUsed.length === 0 ? (
+              <p className="text-sm text-subtle">
+                No experiment here follows a protocol yet. Pick one when you record an experiment, or
+                write one under{' '}
+                <Link href="/protocols" className="underline underline-offset-2">
+                  Protocols
+                </Link>
+                .
+              </p>
+            ) : (
+              <ul className="space-y-1 text-sm">
+                {protocolsUsed.map((p) => (
+                  <li key={p.id} className="flex justify-between gap-3">
+                    <Link href={`/protocols/${p.id}`} className="min-w-0 truncate underline-offset-2 hover:underline">
+                      {p.name}
+                    </Link>
+                    <span className="shrink-0 text-xs text-subtle">{pluralise(p.runs, 'run')}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Card>
 
           <Card className="p-5">
             <h2 className="mb-2 text-sm font-semibold tracking-tight">Researchers</h2>

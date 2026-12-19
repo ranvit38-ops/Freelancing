@@ -1,10 +1,12 @@
 import Link from 'next/link';
+import { MaterialsImport } from '@/components/materials-import';
 import { ButtonLink, Card, EmptyState, PageHeader } from '@/components/ui';
+import { labAiReady } from '@/server/ai/access';
 import { pluralise } from '@/lib/display';
 import { requireSession } from '@/server/authz';
 import { listInventory } from '@/server/queries';
 
-export const metadata = { title: 'Inventory' };
+export const metadata = { title: 'Materials' };
 export const dynamic = 'force-dynamic';
 
 /** Days before an expiry date counts as "soon" on this page. */
@@ -22,7 +24,7 @@ function expiryTone(iso: string | null): { label: string; className: string } | 
 
 export default async function InventoryPage() {
   const session = await requireSession();
-  const items = await listInventory(session);
+  const [items, aiOn] = await Promise.all([listInventory(session), labAiReady(session)]);
 
   const low = items.filter(
     (i) => i.reorderAt !== null && Number(i.onHand) <= Number(i.reorderAt),
@@ -31,10 +33,11 @@ export default async function InventoryPage() {
   return (
     <>
       <PageHeader
-        title="Inventory"
-        description="Reagents and consumables, tracked by lot. Recording the lot a run used is what lets you answer why a result stopped reproducing."
+        title="Materials"
+        description="Reagents, consumables and kit, tracked by lot. Recording the lot a run used is what lets you answer why a result stopped reproducing."
         actions={<ButtonLink href="/inventory/new">New item</ButtonLink>}
       />
+      <MaterialsImport aiOn={aiOn} />
 
       {low.length > 0 ? (
         <Card className="mb-4 border-warning/40 bg-warning/5">

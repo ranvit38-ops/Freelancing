@@ -1,4 +1,5 @@
 import { Card, EmptyState, PageHeader, ButtonLink } from '@/components/ui';
+import { HowItFits } from '@/components/how-it-fits';
 import { ExperimentList } from '@/components/records';
 import { pluralise } from '@/lib/display';
 import { requireSession } from '@/server/authz';
@@ -26,7 +27,7 @@ export default async function ExperimentsPage(
     <>
       <PageHeader
         title="Experiments"
-        description={`${pluralise(experiments.length, 'experiment')} across this lab.`}
+        description={`Each experiment is one run of a protocol, inside a project. ${pluralise(experiments.length, 'experiment')} across this lab.`}
         actions={
           <>
             <ButtonLink href="/experiments/record-check" tone="secondary">
@@ -36,6 +37,7 @@ export default async function ExperimentsPage(
           </>
         }
       />
+      <HowItFits current="experiments" compact />
 
       {/* A plain GET form: filtering works with or without client JS. */}
       <form className="mb-5 flex flex-wrap items-end gap-3">

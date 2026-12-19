@@ -53,6 +53,12 @@ export function LabBotPanel({
   const [photoError, setPhotoError] = useState('');
   const [draft, setDraft] = useState('');
   const dictation = useDictation(setDraft);
+  // Voice chat: speak, it asks when you pause, reads the answer out, listens again.
+  const [voice, setVoice] = useState(false);
+  const [voiceNote, setVoiceNote] = useState('');
+  const voiceOn = useRef(false);
+  const askLatest = useRef<(text: string) => void>(() => {});
+  const canSpeak = typeof window !== 'undefined' && 'speechSynthesis' in window;
   const picker = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [waited, setWaited] = useState(0);
@@ -144,7 +150,60 @@ export function LabBotPanel({
     const next = !open;
     setOpen(next);
     remember(OPEN_KEY, next ? '1' : '0');
-    if (!next) dictation.stop();
+    if (!next) {
+      dictation.stop();
+      endVoice();
+    }
+  }
+
+  function listenForVoice() {
+    if (!voiceOn.current) return;
+    setVoiceNote('Listening… ask anything, or say “catch me up”.');
+    dictation.start('', {
+      onEnd: (heard) => {
+        if (!voiceOn.current) return;
+        if (!heard) {
+          endVoice('Didn’t hear anything, so voice chat stopped. Press Voice chat to start again.');
+          return;
+        }
+        setVoiceNote('Thinking…');
+        askLatest.current(heard);
+      },
+    });
+  }
+
+  function startVoice() {
+    if (mode !== 'ask') chooseMode('ask');
+    voiceOn.current = true;
+    setVoice(true);
+    listenForVoice();
+  }
+
+  function endVoice(note = '') {
+    voiceOn.current = false;
+    setVoice(false);
+    setVoiceNote(note);
+    dictation.stop();
+    if (canSpeak) window.speechSynthesis.cancel();
+  }
+
+  /** Reads an answer out loud, then listens for the next question. */
+  function speakAnswer(answer: string) {
+    if (!voiceOn.current) return;
+    if (!canSpeak) return listenForVoice();
+    const plain = answer
+      .replace(/```[\s\S]*?```/g, ' ')
+      .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+      .replace(/[*_#`>|]/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+    const utterance = new SpeechSynthesisUtterance(plain);
+    utterance.lang = navigator.language || 'en-US';
+    utterance.onend = () => listenForVoice();
+    utterance.onerror = () => listenForVoice();
+    setVoiceNote('Speaking… press Stop to cut it short.');
+    window.speechSynthesis.cancel();
+    window.speechSynthesis.speak(utterance);
   }
 
   function update(index: number, change: Partial<Turn>) {
@@ -242,7 +301,9 @@ export function LabBotPanel({
       });
       if (!response.ok || !response.body) {
         const body = (await response.json().catch(() => null)) as { error?: string } | null;
-        update(index, { error: body?.error ?? 'LabBot could not answer. Try again.', done: true });
+        const error = body?.error ?? 'LabBot could not answer. Try again.';
+        update(index, { error, done: true });
+        if (voiceOn.current) endVoice(`Voice chat stopped: ${error}`);
         return;
       }
       const reader = response.body.getReader();
@@ -255,11 +316,13 @@ export function LabBotPanel({
         update(index, { answer });
       }
       update(index, { answer, done: true });
+      if (voiceOn.current) speakAnswer(answer);
     } catch (error) {
       if ((error as Error).name === 'AbortError') {
         update(index, { done: true });
       } else {
         update(index, { error: 'The connection dropped before LabBot finished. Try again.', done: true });
+        if (voiceOn.current) endVoice('Voice chat stopped: the connection dropped.');
       }
     } finally {
       setBusy(false);
@@ -267,6 +330,12 @@ export function LabBotPanel({
       box.current?.focus();
     }
   }
+  // Voice chat calls back long after the render that started it.
+  askLatest.current = (text: string) => void ask(undefined, text, true);
+  useEffect(() => () => {
+    voiceOn.current = false;
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+  }, []);
 
   // In Chat the bottom-right corner is the Send button, so the pill sits
   // above the message box there instead of on top of it.
@@ -584,7 +653,41 @@ export function LabBotPanel({
                 )}
               >
                 <MicIcon />
-                {dictation.listening ? 'Stop listening' : 'Speak'}
+                {dictation.listening && !voice ? 'Stop listening' : 'Speak'}
+              </button>
+            ) : null}
+            {dictation.supported ? (
+              <button
+                type="button"
+                data-labbot-voice
+                onClick={() => (voice ? endVoice() : startVoice())}
+                aria-pressed={voice}
+                disabled={!configured}
+                title="Talk to LabBot: ask out loud, hear the answer, then ask the next thing."
+                className={cx(
+                  'inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium disabled:opacity-50',
+                  voice ? 'border-danger/40 bg-danger/10 text-danger' : 'border-line text-muted hover:bg-raised hover:text-fg',
+                )}
+              >
+                <MicIcon />
+                {voice ? 'Stop voice chat' : 'Voice chat'}
+              </button>
+            ) : null}
+            {mode === 'ask' ? (
+              <button
+                type="button"
+                data-labbot-catchup
+                disabled={!configured || busy}
+                onClick={() =>
+                  void ask(
+                    undefined,
+                    'Catch me up: what has happened in the lab recently that I should know about, what is waiting on me, and what is coming up this week?',
+                    true,
+                  )
+                }
+                className="inline-flex items-center gap-1.5 rounded-lg border border-line px-2.5 py-1 text-xs font-medium text-muted hover:bg-raised hover:text-fg disabled:opacity-50"
+              >
+                Catch me up
               </button>
             ) : null}
             {mode === 'fill' ? (
@@ -614,7 +717,12 @@ export function LabBotPanel({
               </>
             ) : null}
           </div>
-          {dictation.listening ? (
+          {voiceNote ? (
+            <p role="status" className="mt-1.5 text-[11px] text-muted">
+              {voiceNote}
+            </p>
+          ) : null}
+          {dictation.listening && !voice ? (
             <p role="status" className="mt-1.5 text-[11px] text-muted">
               Listening… Your browser turns speech into text, using its own speech service. Press Stop listening when done.
             </p>

@@ -1,8 +1,9 @@
 import Link from 'next/link';
 import { CalendarSubscribe } from '@/components/calendar-subscribe';
+import { WeekGrid, type GridChip } from '@/components/week-grid';
 import { EventForm } from '@/components/event-form';
 import { Card, CardHeader, PageHeader, cx } from '@/components/ui';
-import { displayTime, monthGrid, monthKey, monthName, parseMonth, shiftMonth } from '@/lib/calendar';
+import { displayTime, monthGrid, monthKey, monthName, parseMonth, shiftDay, shiftMonth, weekOf } from '@/lib/calendar';
 import { todayIso } from '@/lib/tasks';
 import { experimentCode } from '@/lib/display';
 import { deleteEventAction } from '@/server/actions/calendar';
@@ -14,7 +15,7 @@ export const metadata = { title: 'Calendar' };
 export const dynamic = 'force-dynamic';
 
 type Item =
-  | { kind: 'event'; id: string; title: string; time: string | null; notes: string | null; who: string | null }
+  | { kind: 'event'; id: string; day: string; title: string; time: string | null; endTime: string | null; notes: string | null; who: string | null }
   | { kind: 'deadline'; id: string; title: string; done: boolean; who: string | null }
   | { kind: 'run'; id: string; title: string; planned: boolean };
 
@@ -29,7 +30,7 @@ const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
  */
 export default async function CalendarPage(
   props: {
-    searchParams: Promise<{ m?: string; d?: string }>;
+    searchParams: Promise<{ m?: string; d?: string; view?: string }>;
   }
 ) {
   const searchParams = await props.searchParams;
@@ -41,7 +42,10 @@ export default async function CalendarPage(
   // "Nothing on this day" for a day that had events, because only the shown
   // month's events were loaded.
   const month = parseMonth(searchParams.m, day ?? today);
-  const days = monthGrid(month);
+  // Week is the default, as in Google Calendar: it is where time can be drawn.
+  const view = searchParams.view === 'month' ? 'month' : 'week';
+  const week = weekOf(day ?? (searchParams.m ? `${monthKey(month)}-01` : today));
+  const days = view === 'week' ? week : monthGrid(month);
   const [{ events, deadlines, runs }, calendarToken] = await Promise.all([
     listCalendar(session, days[0]!, days.at(-1)!),
     getCalendarToken(session),
@@ -51,7 +55,7 @@ export default async function CalendarPage(
   const byDay = new Map<string, Item[]>();
   const add = (day: string, item: Item) => byDay.set(day, [...(byDay.get(day) ?? []), item]);
   for (const e of events) {
-    add(e.onDate, { kind: 'event', id: e.id, title: e.title, time: e.atTime, notes: e.notes, who: e.creatorName });
+    add(e.onDate, { kind: 'event', id: e.id, day: e.onDate, title: e.title, time: e.atTime, endTime: e.endTime, notes: e.notes, who: e.creatorName });
   }
   for (const t of deadlines) {
     if (!t.dueOn) continue;
@@ -70,8 +74,30 @@ export default async function CalendarPage(
 
   const key = monthKey(month);
   const selected = day ?? today;
-  const inMonth = (day: string) => day.startsWith(key);
+  const inMonth = (day: string) => view === 'week' || day.startsWith(key);
   const agenda = days.filter((d) => inMonth(d) && byDay.has(d));
+  const chips: GridChip[] = [
+    ...deadlines
+      .filter((t) => t.dueOn)
+      .map((t) => ({
+        key: `t-${t.id}`,
+        day: t.dueOn!,
+        title: `Due: ${t.title}`,
+        href: `/tasks/${t.id}`,
+        tone: (t.status === 'done' ? 'done' : 'warn') as GridChip['tone'],
+      })),
+    ...runs.map((r) => ({
+      key: `r-${r.id}`,
+      day: r.onDate,
+      title: `${experimentCode(r.number)} ${r.title}`,
+      href: `/experiments/${r.id}`,
+      tone: 'teal' as const,
+    })),
+  ];
+  const weekTitle = (() => {
+    const f = (d: string, o: Intl.DateTimeFormatOptions) => new Date(`${d}T00:00:00Z`).toLocaleDateString('en-US', { ...o, timeZone: 'UTC' });
+    return `${f(week[0]!, { month: 'short', day: 'numeric' })} – ${f(week[6]!, { month: 'short', day: 'numeric', year: 'numeric' })}`;
+  })();
 
   return (
     <>
@@ -80,25 +106,63 @@ export default async function CalendarPage(
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_18rem]">
         <div className="min-w-0 space-y-4">
           <div className="flex items-center justify-between gap-3">
-            <h2 className="text-lg font-semibold">{monthName(month)}</h2>
+            <h2 className="text-lg font-semibold">{view === 'week' ? weekTitle : monthName(month)}</h2>
             <div className="flex items-center gap-1">
-              <MonthLink href={`/calendar?m=${monthKey(shiftMonth(month, -1))}`} label="Previous month">
+              <div className="mr-2 flex rounded-lg border border-line p-0.5 text-sm" role="group" aria-label="Calendar view">
+                <Link
+                  href={`/calendar?d=${selected}`}
+                  aria-current={view === 'week' ? 'page' : undefined}
+                  className={cx('rounded-md px-2.5 py-1', view === 'week' ? 'bg-raised font-medium' : 'text-muted hover:text-fg')}
+                >
+                  Week
+                </Link>
+                <Link
+                  href={`/calendar?view=month&m=${key}`}
+                  aria-current={view === 'month' ? 'page' : undefined}
+                  className={cx('rounded-md px-2.5 py-1', view === 'month' ? 'bg-raised font-medium' : 'text-muted hover:text-fg')}
+                >
+                  Month
+                </Link>
+              </div>
+              <MonthLink
+                href={view === 'week' ? `/calendar?d=${shiftDay(week[0]!, -7)}` : `/calendar?view=month&m=${monthKey(shiftMonth(month, -1))}`}
+                label={view === 'week' ? 'Previous week' : 'Previous month'}
+              >
                 ←
               </MonthLink>
               <Link
-                href="/calendar"
+                href={view === 'week' ? '/calendar' : '/calendar?view=month'}
                 className="rounded-lg border border-line px-3 py-1.5 text-sm hover:bg-raised"
               >
                 Today
               </Link>
-              <MonthLink href={`/calendar?m=${monthKey(shiftMonth(month, 1))}`} label="Next month">
+              <MonthLink
+                href={view === 'week' ? `/calendar?d=${shiftDay(week[0]!, 7)}` : `/calendar?view=month&m=${monthKey(shiftMonth(month, 1))}`}
+                label={view === 'week' ? 'Next week' : 'Next month'}
+              >
                 →
               </MonthLink>
             </div>
           </div>
 
+          {view === 'week' ? (
+            <>
+              <p className="hidden text-xs text-muted md:block">
+                Drag down a day to block out time, or click once for an hour. Click an event to change or delete it.
+              </p>
+              <div className="hidden md:block">
+                <WeekGrid
+                  days={week}
+                  today={today}
+                  events={events.map((e) => ({ id: e.id, title: e.title, onDate: e.onDate, atTime: e.atTime, endTime: e.endTime, notes: e.notes, who: e.creatorName }))}
+                  chips={chips}
+                />
+              </div>
+            </>
+          ) : null}
+
           {/* Month grid, wide screens */}
-          <div className="hidden overflow-hidden rounded-xl border border-line bg-surface md:block">
+          <div className={cx('hidden overflow-hidden rounded-xl border border-line bg-surface', view === 'month' && 'md:block')}>
             <div className="grid grid-cols-7 border-b border-line bg-raised text-xs font-medium text-muted">
               {WEEKDAYS.map((d) => (
                 <div key={d} className="px-2 py-2">
@@ -119,7 +183,7 @@ export default async function CalendarPage(
                     )}
                   >
                     <Link
-                      href={`/calendar?m=${key}&d=${day}`}
+                      href={`/calendar?view=month&m=${key}&d=${day}`}
                       aria-label={`Add something on ${day}`}
                       className={cx(
                         'mb-1 inline-grid h-6 min-w-6 place-items-center rounded-full px-1 text-xs tabular-nums hover:bg-raised',
@@ -146,9 +210,9 @@ export default async function CalendarPage(
 
           {/* Agenda, phones */}
           <Card className="md:hidden">
-            <CardHeader title="This month" />
+            <CardHeader title={view === 'week' ? 'This week' : 'This month'} />
             {agenda.length === 0 ? (
-              <p className="px-5 py-4 text-sm text-muted">Nothing on the calendar this month yet.</p>
+              <p className="px-5 py-4 text-sm text-muted">Nothing on the calendar {view === 'week' ? 'this week' : 'this month'} yet.</p>
             ) : (
               <ul className="divide-y divide-line">
                 {agenda.map((day) => (
@@ -237,13 +301,14 @@ function Chip({ item }: { item: Item }) {
     );
   }
   return (
-    <span
-      title={`${item.title}${item.notes ? ` · ${item.notes}` : ''}`}
-      className="block truncate rounded-md bg-accent/10 px-1.5 py-0.5 text-[11px] font-medium text-accent"
+    <Link
+      href={`/calendar?d=${item.day}`}
+      title={`${item.title}${item.notes ? ` · ${item.notes}` : ''} (open the week to edit)`}
+      className="block truncate rounded-md bg-accent/10 px-1.5 py-0.5 text-[11px] font-medium text-accent hover:bg-accent/20"
     >
       {item.time ? `${displayTime(item.time)} ` : ''}
       {item.title}
-    </span>
+    </Link>
   );
 }
 
@@ -277,6 +342,7 @@ function DayDetail({ day, items }: { day: string; items: Item[] }) {
                     <p className="text-sm font-medium">{item.title}</p>
                     <p className="text-xs text-muted">
                       {displayTime(item.time)}
+                      {item.endTime ? ` – ${displayTime(item.endTime)}` : ''}
                       {item.who ? ` · added by ${item.who}` : ''}
                     </p>
                     {item.notes ? <p className="mt-1 text-sm text-muted">{item.notes}</p> : null}

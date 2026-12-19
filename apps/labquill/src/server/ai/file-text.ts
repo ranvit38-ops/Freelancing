@@ -36,7 +36,7 @@ function paragraphsOf(xml: string, paragraphTag: string, textTag: string): strin
     .join('\n');
 }
 
-async function extract(filename: string, bytes: Buffer): Promise<string | null> {
+export async function extract(filename: string, bytes: Buffer): Promise<string | null> {
   const ext = extensionOf(filename);
   if (TEXT.has(ext)) return bytes.toString('utf8');
   if (ext === 'xlsx') {

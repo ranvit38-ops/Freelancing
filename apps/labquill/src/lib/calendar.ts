@@ -60,3 +60,70 @@ export function displayTime(atTime: string | null): string {
   const suffix = h! >= 12 ? 'PM' : 'AM';
   return `${((h! + 11) % 12) + 1}:${String(m).padStart(2, '0')} ${suffix}`;
 }
+
+/** The Monday-to-Sunday week holding a day. */
+export function weekOf(day: string): string[] {
+  const d = new Date(`${day}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
+  return Array.from({ length: 7 }, (_, i) => {
+    const x = new Date(d);
+    x.setUTCDate(d.getUTCDate() + i);
+    return iso(x);
+  });
+}
+
+export function shiftDay(day: string, by: number): string {
+  const d = new Date(`${day}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + by);
+  return iso(d);
+}
+
+/** Minutes since midnight from "HH:MM". */
+export function toMinutes(time: string): number {
+  const [h, m] = time.split(':').map(Number);
+  return h! * 60 + m!;
+}
+
+/** "HH:MM" from minutes since midnight, clamped to the day. */
+export function fromMinutes(minutes: number): string {
+  const m = Math.max(0, Math.min(23 * 60 + 59, Math.round(minutes)));
+  return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+}
+
+/**
+ * Side-by-side lanes for one day's timed events, so overlapping ones share
+ * the column instead of covering each other. Greedy: each event takes the
+ * first lane free at its start; lanes is how many the busiest stretch needed.
+ */
+export function layOut<T extends { atTime: string; endTime: string | null }>(
+  items: T[],
+): Array<T & { lane: number; lanes: number; start: number; end: number }> {
+  const sorted = items
+    .map((item) => {
+      const start = toMinutes(item.atTime);
+      const end = item.endTime && toMinutes(item.endTime) > start ? toMinutes(item.endTime) : start + 60;
+      return { ...item, start, end, lane: 0, lanes: 1 };
+    })
+    .sort((a, b) => a.start - b.start || b.end - a.end);
+  const out: typeof sorted = [];
+  let group: typeof sorted = [];
+  let groupEnd = -1;
+  const close = () => {
+    const lanes = Math.max(1, ...group.map((g) => g.lane + 1));
+    for (const g of group) g.lanes = lanes;
+    out.push(...group);
+    group = [];
+  };
+  for (const item of sorted) {
+    if (item.start >= groupEnd && group.length) close();
+    const laneEnds: number[] = [];
+    for (const g of group) laneEnds[g.lane] = Math.max(laneEnds[g.lane] ?? 0, g.end);
+    let lane = 0;
+    while (laneEnds[lane] !== undefined && laneEnds[lane]! > item.start) lane++;
+    item.lane = lane;
+    group.push(item);
+    groupEnd = Math.max(groupEnd, item.end);
+  }
+  if (group.length) close();
+  return out;
+}

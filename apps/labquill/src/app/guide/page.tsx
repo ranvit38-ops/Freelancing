@@ -1,5 +1,6 @@
 import Image from 'next/image';
 import Link from 'next/link';
+import { HowItFits } from '@/components/how-it-fits';
 import { ButtonLink } from '@/components/ui';
 import { getSession } from '@/server/auth';
 
@@ -257,11 +258,11 @@ const SECTIONS: Section[] = [
 
 const FIRST_WEEK = [
   'Sign up and name your lab. You are its owner.',
-  'Create a project for each study: its question and hypothesis. Its files go in its own folders (raw data, code, pictures…).',
-  'Add your protocols under Protocols: upload the Word or PDF, then its photos, instrument settings, manual and blank tables.',
+  'Create a project for each study (the question you are answering). Its files go in its own folders (raw data, code, pictures…).',
+  'Add your protocols under Protocols (the methods you repeat): upload the Word or PDF, then its photos, instrument settings, manual and blank tables.',
   'People → “Create a join link”, and paste it in your lab group chat.',
   'Make your postdoc or senior student an admin from the menu beside their name.',
-  'Ask everyone to record their next experiment here, with where the raw data lives.',
+  'Ask everyone to record each run as an experiment inside its project, picking the protocol it followed and saying where the raw data lives.',
   'Every Monday, look at “Your lab this week” on Home, and open Record check.',
 ];
 
@@ -303,6 +304,17 @@ export default async function GuidePage() {
               <li key={step}>{step}</li>
             ))}
           </ol>
+        </section>
+
+        <section aria-labelledby="pieces" className="mt-8">
+          <h2 id="pieces" className="text-lg font-semibold tracking-tight">
+            Projects, protocols and experiments: what is the difference?
+          </h2>
+          <p className="mt-1 mb-4 max-w-2xl text-sm text-muted">
+            The three words everything else hangs off. Read this first: once these click, the rest of the app is
+            obvious.
+          </p>
+          <HowItFits />
         </section>
 
         <nav aria-label="Contents" className="mt-8">

@@ -42,7 +42,7 @@ export async function aiAccess(s: SessionContext): Promise<AiAccess | AiRefusal>
   const { plan, limits } = await workspacePlan(s);
   const { aiThisMonth } = await usageCounts(s);
   if (aiThisMonth >= limits.aiPerMonth) {
-    return { error: allowanceUsed(plan), status: 402 };
+    return { error: allowanceUsed(plan, limits.aiPerMonth), status: 402 };
   }
   // Two ceilings on the site's own bill, whatever any one plan allows: a
   // person cannot script hundreds of requests an hour, and the whole site

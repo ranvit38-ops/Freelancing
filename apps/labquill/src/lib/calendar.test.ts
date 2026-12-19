@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { displayTime, monthGrid, parseMonth, shiftMonth } from './calendar';
+import { displayTime, fromMinutes, layOut, monthGrid, parseMonth, shiftDay, shiftMonth, toMinutes, weekOf } from './calendar';
 
 describe('monthGrid', () => {
   it('covers whole weeks, Monday first, and nothing past the last week', () => {
@@ -38,5 +38,28 @@ describe('displayTime', () => {
     expect(displayTime('00:30')).toBe('12:30 AM');
     expect(displayTime('12:05')).toBe('12:05 PM');
     expect(displayTime(null)).toBe('All day');
+  });
+});
+
+describe('week grid helpers', () => {
+  it('finds the Monday-to-Sunday week and steps days across months', () => {
+    expect(weekOf('2026-12-19')).toEqual(['2026-12-14', '2026-12-15', '2026-12-16', '2026-12-17', '2026-12-18', '2026-12-19', '2026-12-20']);
+    expect(weekOf('2026-12-14')[0]).toBe('2026-12-14');
+    expect(shiftDay('2026-12-31', 1)).toBe('2027-01-01');
+  });
+  it('converts times and clamps to the day', () => {
+    expect(toMinutes('09:30')).toBe(570);
+    expect(fromMinutes(570)).toBe('09:30');
+    expect(fromMinutes(24 * 60)).toBe('23:59');
+  });
+  it('puts overlapping events side by side and separate ones full width', () => {
+    const laid = layOut([
+      { id: 'a', atTime: '09:00', endTime: '10:00' },
+      { id: 'b', atTime: '09:30', endTime: '11:00' },
+      { id: 'c', atTime: '12:00', endTime: null },
+    ]);
+    const by = Object.fromEntries(laid.map((x) => [x.id, x]));
+    expect([by.a!.lane, by.b!.lane, by.a!.lanes, by.b!.lanes]).toEqual([0, 1, 2, 2]);
+    expect([by.c!.lane, by.c!.lanes, by.c!.end - by.c!.start]).toEqual([0, 1, 60]);
   });
 });

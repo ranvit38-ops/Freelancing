@@ -3,7 +3,7 @@ import { TaskComposer } from '@/components/task-forms';
 import { TaskCheck } from '@/components/task-check';
 import { TaskRow, type TaskSummary } from '@/components/task-row';
 import { Card, CardHeader, PageHeader, cx } from '@/components/ui';
-import { byDeadline, dueLabel, todayIso } from '@/lib/tasks';
+import { byDeadline, dueLabel, progressByPerson, todayIso } from '@/lib/tasks';
 import { requireSession } from '@/server/authz';
 import { listProjects, listTasks, listWorkspaceMembers } from '@/server/queries';
 
@@ -66,6 +66,12 @@ export default async function TasksPage(props: { searchParams: Promise<{ view?: 
     { key: 'others', title: 'Everyone else', hint: 'So you can see what is already being done', items: others, empty: 'Nobody else has anything open.' },
       ];
 
+  // Owners and admins hand the work out, so they get the per-person view.
+  const progress =
+    session.role !== 'member'
+      ? progressByPerson(members.map((m) => ({ id: m.id, name: m.name ?? m.email })), tasks, today)
+      : null;
+
   const row = (t: TaskSummary) => (
     <TaskRow key={t.id} task={t} members={members} currentUserId={session.userId} today={today} />
   );
@@ -127,7 +133,39 @@ export default async function TasksPage(props: { searchParams: Promise<{ view?: 
           ) : null}
         </div>
 
-        <div>
+        <div className="space-y-5">
+          {progress ? (
+            <Card data-team-progress>
+              <CardHeader title="Your lab's progress" description="Assigned tasks per person. Whole-lab tasks are not counted." />
+              <table className="w-full text-sm">
+                <thead className="text-xs text-subtle">
+                  <tr>
+                    <th scope="col" className="px-5 py-1.5 text-left font-medium">Person</th>
+                    <th scope="col" className="px-1 py-1.5 text-right font-medium">To do</th>
+                    <th scope="col" className="px-1 py-1.5 text-right font-medium">Doing</th>
+                    <th scope="col" className="px-1 py-1.5 text-right font-medium">Done</th>
+                    <th scope="col" className="py-1.5 pl-1 pr-5 text-right font-medium">Late</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-line">
+                  {progress.map((p) => (
+                    <tr key={p.id}>
+                      <th scope="row" className="max-w-[9rem] truncate px-5 py-2 text-left font-normal">{p.name}</th>
+                      <td className="px-1 py-2 text-right tabular-nums">{p.open}</td>
+                      <td className="px-1 py-2 text-right tabular-nums">{p.doing}</td>
+                      <td className="px-1 py-2 text-right tabular-nums">{p.done}</td>
+                      <td className={cx('py-2 pl-1 pr-5 text-right tabular-nums', p.overdue ? 'font-medium text-danger' : 'text-subtle')}>
+                        {p.overdue}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <p className="px-5 py-3 text-xs text-muted">
+                You get a notification when someone finishes a task you gave them.
+              </p>
+            </Card>
+          ) : null}
           <TaskComposer members={members} projects={projects} currentUserId={session.userId} />
         </div>
       </div>

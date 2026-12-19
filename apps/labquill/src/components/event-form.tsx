@@ -21,7 +21,7 @@ export function EventForm({ defaultDate }: { defaultDate: string }) {
 
   return (
     <Card>
-      <CardHeader title="Add to the calendar" description="Group meeting, instrument booking, a deadline." />
+      <CardHeader title="Add to the calendar" description="Type it in, or drag on the week to block out the time." />
       <form ref={form} action={action} className="space-y-4 px-5 py-4">
         <FormError>{state.error}</FormError>
         {state.ok ? (
@@ -32,12 +32,15 @@ export function EventForm({ defaultDate }: { defaultDate: string }) {
         <Field label="What" htmlFor="ev-title" error={state.fieldErrors?.title}>
           <Input id="ev-title" name="title" required maxLength={200} placeholder="Group meeting" />
         </Field>
+        <Field label="Day" htmlFor="ev-date" error={state.fieldErrors?.onDate}>
+          <Input id="ev-date" name="onDate" type="date" required defaultValue={defaultDate} />
+        </Field>
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Day" htmlFor="ev-date" error={state.fieldErrors?.onDate}>
-            <Input id="ev-date" name="onDate" type="date" required defaultValue={defaultDate} />
+          <Field label="Starts" htmlFor="ev-time" optional error={state.fieldErrors?.atTime}>
+            <Input id="ev-time" name="atTime" type="time" step={900} />
           </Field>
-          <Field label="Time" htmlFor="ev-time" optional error={state.fieldErrors?.atTime}>
-            <Input id="ev-time" name="atTime" type="time" />
+          <Field label="Ends" htmlFor="ev-end" optional error={state.fieldErrors?.endTime}>
+            <Input id="ev-end" name="endTime" type="time" step={900} />
           </Field>
         </div>
         <Field label="Notes" htmlFor="ev-notes" optional>

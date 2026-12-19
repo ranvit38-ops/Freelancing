@@ -187,8 +187,17 @@ export function effectivePlan(sub: SubscriptionState | null, now: Date = new Dat
 }
 
 /** What the workspace may do right now. */
+/**
+ * AI requests a month while trying Labquill for free: a free trial, or a free
+ * pilot deployment. Everything else is the full plan; AI is the one part that
+ * costs real money on the site's key for every request, so it is kept small
+ * until someone pays. A lab's own Claude key has no limit at all.
+ */
+export const TRYING_AI_PER_MONTH = 20;
+
 export function limitsFor(sub: SubscriptionState | null, now: Date = new Date()): Limits {
-  return PLANS[effectivePlan(sub, now)].limits;
+  const limits = PLANS[effectivePlan(sub, now)].limits;
+  return sub?.status === 'trialing' && trialLive(sub, now) ? { ...limits, aiPerMonth: TRYING_AI_PER_MONTH } : limits;
 }
 
 /** People this workspace may hold. Fixed by the plan; more people means a bigger plan. */
@@ -342,7 +351,13 @@ export const RENEWAL_TERMS =
   'the plan stays active until the end of the period you have paid for, and nothing more is charged.';
 
 /** Said when a lab has used its month of AI requests: what the next plan gives, and the own-key way out. */
-export function allowanceUsed(plan: PlanId): string {
+export function allowanceUsed(plan: PlanId, limit: number = PLANS[plan].limits.aiPerMonth): string {
+  if (limit !== PLANS[plan].limits.aiPerMonth) {
+    return (
+      `While trying Labquill for free, a lab gets ${limit.toLocaleString('en-US')} AI requests a month, and this lab has used them. ` +
+      `A paid plan includes more, or a lab owner can add the lab's own Claude key in Settings, which has no limit.`
+    );
+  }
   const next = PLAN_ORDER[PLAN_ORDER.indexOf(plan) + 1];
   const count = (id: PlanId) => PLANS[id].limits.aiPerMonth.toLocaleString('en-US');
   const more = next ? ` ${PLANS[next].name} includes ${count(next)} a month.` : '';

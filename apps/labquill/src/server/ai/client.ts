@@ -69,6 +69,8 @@ export async function callModel(
     apiKey?: string;
     /** Photos sent ahead of the prompt, e.g. a notebook page. Base64, no data: prefix. */
     images?: ModelImage[];
+    /** PDFs sent ahead of the prompt, read by the model page by page. Base64. */
+    documents?: { mediaType: 'application/pdf'; data: string }[];
   },
   fetchImpl: ModelTransport = fetch,
 ): Promise<{ text: string; model: string }> {
@@ -109,9 +111,13 @@ export async function callModel(
         messages: [
           {
             role: 'user',
-            content: input.images?.length
+            content: input.images?.length || input.documents?.length
               ? [
-                  ...input.images.map((image) => ({
+                  ...(input.documents ?? []).map((doc) => ({
+                    type: 'document',
+                    source: { type: 'base64', media_type: doc.mediaType, data: doc.data },
+                  })),
+                  ...(input.images ?? []).map((image) => ({
                     type: 'image',
                     source: { type: 'base64', media_type: image.mediaType, data: image.data },
                   })),

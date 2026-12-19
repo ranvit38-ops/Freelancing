@@ -1,4 +1,4 @@
-import { PLANS, type PlanId } from './plans';
+import { PLANS, TRYING_AI_PER_MONTH, type PlanId } from './plans';
 
 /**
  * Pilot mode: the whole product, free, for labs who agreed to try it.
@@ -30,7 +30,7 @@ export function pilotMode(): boolean {
 
 /** The line shown on every page of a pilot deployment. */
 export function pilotBanner(): string {
-  return `Free pilot: every ${PLANS[PILOT_PLAN].name} feature is on, for ${PLANS[PILOT_PLAN].seats} people, with nothing to pay and no end date.`;
+  return `Free pilot: every ${PLANS[PILOT_PLAN].name} feature is on, for ${PLANS[PILOT_PLAN].seats} people, with ${TRYING_AI_PER_MONTH} AI requests a month, nothing to pay and no end date.`;
 }
 
 export const WOULD_PAY = ['yes', 'maybe', 'no'] as const;

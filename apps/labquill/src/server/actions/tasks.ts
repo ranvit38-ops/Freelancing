@@ -101,7 +101,21 @@ export async function setTaskStatusAction(formData: FormData): Promise<void> {
   const status = String(formData.get('status') ?? '');
   if (!q.isTaskStatus(status)) return;
 
+  const before = await q.getTask(session, taskId);
   await q.updateTask(session, taskId, { status });
+  // Whoever handed the work out hears when it is finished, so a lead does
+  // not have to keep checking the board.
+  if (status === 'done' && before.status !== 'done' && before.createdBy && before.createdBy !== session.userId) {
+    await q.notify(session, [
+      {
+        userId: before.createdBy,
+        kind: 'task',
+        title: `${session.userName} finished: ${before.title}`,
+        body: null,
+        href: `/tasks/${taskId}`,
+      },
+    ]);
+  }
   revalidatePath('/tasks');
   revalidatePath(`/tasks/${taskId}`);
   revalidatePath('/dashboard');

@@ -251,3 +251,19 @@ describe('siteAiDailyLimit', () => {
     expect(siteAiDailyLimit('lots')).toBe(DEFAULT_SITE_AI_DAILY_LIMIT);
   });
 });
+
+describe('AI while trying Labquill for free', () => {
+  it('keeps a live trial to a small AI allowance, and a paid plan to the full one', async () => {
+    const { limitsFor, TRYING_AI_PER_MONTH, PLANS } = await import('./plans');
+    const now = new Date('2026-12-19T00:00:00Z');
+    const trial = { plan: 'lab' as const, status: 'trialing' as const, trialEndsAt: '2026-12-30T00:00:00Z', currentPeriodEnd: null };
+    expect(limitsFor(trial, now).aiPerMonth).toBe(TRYING_AI_PER_MONTH);
+    expect(limitsFor(trial, now).storageBytes).toBe(PLANS.lab.limits.storageBytes);
+    const paid = { plan: 'lab' as const, status: 'active' as const, trialEndsAt: null, currentPeriodEnd: '2027-01-19T00:00:00Z' };
+    expect(limitsFor(paid, now).aiPerMonth).toBe(PLANS.lab.limits.aiPerMonth);
+  });
+  it('says the trial allowance, not the paid plan’s, when it runs out', async () => {
+    const { allowanceUsed } = await import('./plans');
+    expect(allowanceUsed('lab', 20)).toMatch(/trying Labquill for free, a lab gets 20 AI requests/);
+  });
+});

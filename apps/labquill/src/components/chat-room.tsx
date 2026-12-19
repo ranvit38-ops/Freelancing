@@ -1,7 +1,7 @@
 'use client';
 
 import { RichText } from './rich-text';
-import { FileLink } from './file-link';
+import { FileCard, FileLink } from './file-link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { DiscussionMessage } from '@/server/queries';
 import { formatBytes } from '@/lib/display';
@@ -706,14 +706,11 @@ function Message({
               />
             </a>
           ) : message.fileId ? (
-            <FileLink
+            <FileCard
               id={message.fileId}
               filename={message.fileName ?? 'File'}
-              className="mt-1 inline-flex max-w-full items-center gap-2 rounded-lg border border-line bg-surface px-3 py-1.5 text-xs no-underline hover:bg-raised"
-            >
-              <span className="truncate font-medium">{message.fileName ?? 'File'}</span>
-              {message.fileSize ? <span className="shrink-0 text-subtle">{formatBytes(message.fileSize)}</span> : null}
-            </FileLink>
+              size={message.fileSize ? formatBytes(message.fileSize) : null}
+            />
           ) : null}
 
           {message.replies.length > 0 ? (

@@ -1,17 +1,19 @@
 import Link from 'next/link';
 import { ChatRoom } from '@/components/chat-room';
+import { NewGroupChat } from '@/components/new-group-chat';
 import { PageHeader, cx } from '@/components/ui';
 import { UpgradePanel } from '@/components/upgrade-panel';
 import { requireSession } from '@/server/authz';
 import { workspacePlan } from '@/server/paywall';
-import { listDiscussion, listDmThreads, listExperiments, listProjects, listWorkspaceMembers, markNotificationsReadFor } from '@/server/queries';
+import { listChatGroups, listDiscussion, listDmThreads, listExperiments, listProjects, listWorkspaceMembers, markNotificationsReadFor } from '@/server/queries';
 import { dmKey, dmParticipants } from '@/lib/dm';
 
 export const metadata = { title: 'Chat' };
 export const dynamic = 'force-dynamic';
 
 /**
- * The lab's conversations: one channel for everyone, one per project.
+ * The lab's conversations: one channel for everyone, one per project, named
+ * groups of chosen people, and direct messages.
  *
  * These are the same threads that used to live on the Team page and on each
  * project's Discussion tab, gathered in the one place people expect to talk.
@@ -41,12 +43,17 @@ export default async function ChatPage(
     );
   }
 
-  const [projects, members, threads, runs] = await Promise.all([
+  const [projects, members, allThreads, runs, groups] = await Promise.all([
     listProjects(session),
     listWorkspaceMembers(session),
     listDmThreads(session),
     listExperiments(session),
+    listChatGroups(session),
   ]);
+  // Named groups list under Groups, even before anyone has written in them.
+  const groupName = new Map(groups.map((g) => [g.dmKey, g.name]));
+  const threads = allThreads.filter((t) => !groupName.has(t.dmKey));
+  const unreadGroup = new Set(allThreads.filter((t) => t.unread).map((t) => t.dmKey));
   const nameOf = new Map(members.map((m) => [m.id, m.name || m.email]));
   const others = members.filter((m) => m.id !== session.userId);
   const dmTitle = (key: string) =>
@@ -67,7 +74,7 @@ export default async function ChatPage(
 
   const project = requestedDm ? null : (projects.find((p) => p.id === searchParams.c) ?? null);
   const channel = requestedDm
-    ? { key: `dm:${requestedDm}`, name: dmTitle(requestedDm) || 'Direct message', projectId: null, dm: true }
+    ? { key: `dm:${requestedDm}`, name: groupName.get(requestedDm) ?? (dmTitle(requestedDm) || 'Direct message'), projectId: null, dm: true }
     : project
       ? { key: project.id, name: slug(project.name), projectId: project.id, dm: false }
       : { key: 'lab', name: 'lab', projectId: null, dm: false };
@@ -120,6 +127,33 @@ export default async function ChatPage(
             ))}
           </ul>
 
+          {groups.length > 0 ? (
+            <>
+              <p className="mb-2 mt-5 hidden px-2 text-xs font-medium text-subtle lg:block">Groups</p>
+              <ul className="mt-2 flex gap-1.5 overflow-x-auto pb-1 lg:mt-0 lg:flex-col lg:gap-0.5 lg:overflow-visible" data-chat-groups>
+                {groups.map((g) => {
+                  const active = channel.key === `dm:${g.dmKey}`;
+                  return (
+                    <li key={g.dmKey} className="shrink-0">
+                      <Link
+                        href={`/chat?dm=${g.dmKey}`}
+                        aria-current={active ? 'page' : undefined}
+                        title={dmTitle(g.dmKey)}
+                        className={cx(
+                          'flex items-center gap-2 truncate rounded-lg px-3 py-1.5 text-sm transition-colors',
+                          active ? 'bg-accent/10 font-medium text-accent' : unreadGroup.has(g.dmKey) ? 'font-semibold text-fg hover:bg-raised' : 'text-muted hover:bg-raised hover:text-fg',
+                        )}
+                      >
+                        <span className="truncate"># {g.name}</span>
+                        {unreadGroup.has(g.dmKey) && !active ? <span aria-label="unread" className="h-2 w-2 shrink-0 rounded-full bg-accent" /> : null}
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </>
+          ) : null}
+
           <p className="mb-2 mt-5 hidden px-2 text-xs font-medium text-subtle lg:block">
             Direct messages
           </p>
@@ -166,7 +200,7 @@ export default async function ChatPage(
               );
             })}
             {others.length === 0 ? (
-              <li className="px-3 py-1.5 text-xs text-subtle">
+              <li className="px-3 py-1.5 text-xs text-subtle" data-no-others>
                 Invite your lab from{' '}
                 <Link href="/team" className="underline">
                   People
@@ -175,6 +209,7 @@ export default async function ChatPage(
               </li>
             ) : null}
           </ul>
+          <NewGroupChat people={others.map((m) => ({ id: m.id, name: m.name || m.email }))} />
         </nav>
         <ChatRoom
           key={channel.key}

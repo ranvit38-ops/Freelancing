@@ -10,6 +10,7 @@ import {
   type PlanId,
   paymentOverdue,
   type SubscriptionState,
+  TRYING_AI_PER_MONTH,
 } from '@/lib/plans';
 import { syncSubscriptionFromStripe } from './billing-sync';
 import { billingProblem } from './stripe';
@@ -77,7 +78,7 @@ async function planFrom(
     return {
       state: null,
       plan: PILOT_PLAN,
-      limits: PLANS[PILOT_PLAN].limits,
+      limits: { ...PLANS[PILOT_PLAN].limits, aiPerMonth: TRYING_AI_PER_MONTH },
       writable: true,
     };
   }

@@ -51,3 +51,31 @@ export function byDeadline<T extends { dueOn: string | null }>(a: T, b: T): numb
 export function todayIso(): string {
   return new Date().toISOString().slice(0, 10);
 }
+
+export type Progress = { id: string; name: string; open: number; doing: number; done: number; overdue: number };
+
+/**
+ * Each person's share of the lab's tasks, for whoever hands the work out.
+ *
+ * Whole-lab tasks count for nobody in particular, so they are left out rather
+ * than added to everyone. People with nothing at all are still listed, so a
+ * lead can see who is free.
+ */
+export function progressByPerson(
+  people: { id: string; name: string }[],
+  list: { assignedTo: string | null; status: string; dueOn: string | null; forEveryone: boolean }[],
+  today: string,
+): Progress[] {
+  return people.map((p) => {
+    const theirs = list.filter((t) => !t.forEveryone && t.assignedTo === p.id);
+    const live = theirs.filter((t) => t.status !== 'done');
+    return {
+      id: p.id,
+      name: p.name,
+      open: live.filter((t) => t.status === 'open').length,
+      doing: live.filter((t) => t.status === 'doing').length,
+      done: theirs.length - live.length,
+      overdue: live.filter((t) => dueLabel(t.dueOn, today).tone === 'overdue').length,
+    };
+  });
+}

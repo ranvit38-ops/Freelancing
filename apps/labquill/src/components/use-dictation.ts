@@ -49,18 +49,24 @@ export function useDictation(onText: (text: string) => void) {
 
   useEffect(() => () => current.current?.stop(), []);
 
-  /** `before` is what is already in the box; speech is added after it. */
-  function start(before: string) {
+  /**
+   * `before` is what is already in the box; speech is added after it. With
+   * `onEnd`, it stops by itself at the first pause and hands over what was
+   * said, which is how voice chat knows the question is finished.
+   */
+  function start(before: string, options: { onEnd?: (heard: string) => void } = {}) {
     const Class = recognitionClass();
     if (!Class || current.current) return;
     const recognition = new Class();
     recognition.lang = navigator.language || 'en-US';
-    recognition.continuous = true;
+    recognition.continuous = !options.onEnd;
+    let said = '';
     recognition.interimResults = true;
     const lead = before && !/\s$/.test(before) ? `${before} ` : before;
     recognition.onresult = (event) => {
       let heard = '';
       for (let i = 0; i < event.results.length; i++) heard += event.results[i]![0].transcript;
+      said = heard.trim();
       latest.current(lead + heard.trimStart());
     };
     recognition.onerror = (event) => {
@@ -77,6 +83,7 @@ export function useDictation(onText: (text: string) => void) {
     recognition.onend = () => {
       current.current = null;
       setListening(false);
+      options.onEnd?.(said);
     };
     setError('');
     current.current = recognition;

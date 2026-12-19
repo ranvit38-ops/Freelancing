@@ -37,6 +37,7 @@ import {
   tasks,
   events,
   fileShares,
+  chatGroups,
   chatReads,
   notifications,
   projectFiles,
@@ -368,6 +369,7 @@ export async function listExperiments(
       projectName: projects.name,
       researcherName: users.name,
       repeatsExperimentId: experiments.repeatsExperimentId,
+      protocolId: protocols.id,
       protocolName: protocols.name,
       protocolVersion: protocolVersions.version,
     })
@@ -1368,6 +1370,30 @@ export async function recordFile(
  * The direct conversations this person is in, newest first, each with
  * whether something arrived since they last looked.
  */
+/**
+ * Starts (or renames) a group conversation with chosen people. Its members are
+ * the key, so this only names it: the key is checked to include the caller
+ * and nobody outside the lab, the same rule as posting to it.
+ */
+export async function nameChatGroup(s: SessionContext, key: string, name: string) {
+  const people = dmParticipants(key);
+  if (!people?.includes(s.userId)) throw new NotFoundInWorkspaceError('Conversation');
+  if ((await labMembersAmong(s, people)).length !== people.length) throw new NotFoundInWorkspaceError('Conversation');
+  await db
+    .insert(chatGroups)
+    .values({ workspaceId: s.workspaceId, dmKey: key, name, createdBy: s.userId })
+    .onConflictDoUpdate({ target: [chatGroups.workspaceId, chatGroups.dmKey], set: { name } });
+}
+
+/** Named groups this person is in, by key. */
+export async function listChatGroups(s: SessionContext) {
+  const rows = await db
+    .select({ dmKey: chatGroups.dmKey, name: chatGroups.name })
+    .from(chatGroups)
+    .where(and(eq(chatGroups.workspaceId, s.workspaceId), sql`position(${s.userId} in ${chatGroups.dmKey}) > 0`));
+  return rows.filter((r) => dmParticipants(r.dmKey)?.includes(s.userId));
+}
+
 export async function listDmThreads(s: SessionContext) {
   const rows = await db
     .select({
@@ -2965,6 +2991,7 @@ export async function getTask(s: SessionContext, taskId: string) {
       forEveryone: tasks.forEveryone,
       createdAt: tasks.createdAt,
       assignedTo: tasks.assignedTo,
+      createdBy: tasks.createdBy,
       assigneeName: assignee.name,
       projectId: tasks.projectId,
       projectName: projects.name,
@@ -3071,6 +3098,7 @@ export async function listCalendar(s: SessionContext, from: string, to: string) 
         title: events.title,
         onDate: events.onDate,
         atTime: events.atTime,
+        endTime: events.endTime,
         notes: events.notes,
         createdBy: events.createdBy,
         creatorName: users.name,
@@ -3125,7 +3153,7 @@ export async function listCalendar(s: SessionContext, from: string, to: string) 
 
 export async function createEvent(
   s: SessionContext,
-  input: { title: string; onDate: string; atTime: string | null; notes: string | null },
+  input: EventInput,
 ) {
   assertIsoDate(input.onDate, 'Date');
   const [row] = await db
@@ -3133,6 +3161,20 @@ export async function createEvent(
     .values({ ...input, workspaceId: s.workspaceId, createdBy: s.userId })
     .returning({ id: events.id });
   return assertFound(row, 'Event').id;
+}
+
+export type EventInput = { title: string; onDate: string; atTime: string | null; endTime: string | null; notes: string | null };
+
+/** Anyone in the lab may change an event, as anyone may add or remove one. */
+export async function updateEvent(s: SessionContext, eventId: string, input: EventInput) {
+  assertId(eventId, 'Event');
+  assertIsoDate(input.onDate, 'Date');
+  const rows = await db
+    .update(events)
+    .set(input)
+    .where(and(eq(events.id, eventId), eq(events.workspaceId, s.workspaceId)))
+    .returning({ id: events.id });
+  assertFound(rows[0], 'Event');
 }
 
 /** Anyone in the lab may remove an event; a shared calendar is kept by everyone. */
@@ -3730,6 +3772,81 @@ export async function addInventoryLot(
     })
     .returning({ id: inventoryLots.id });
   return rows[0]!.id;
+}
+
+/**
+ * A materials list read from a document, added in one go. An item already in
+ * the inventory (same name and catalogue number) is not added twice; a new lot
+ * of it is added to the item that is there. All or nothing.
+ */
+export async function importMaterials(
+  s: SessionContext,
+  rows: Array<{
+    name: string;
+    category: string | null;
+    supplier: string | null;
+    catalogNumber: string | null;
+    unit: string;
+    storage: string | null;
+    lotCode: string | null;
+    quantity: string | null;
+    expiresOn: string | null;
+    notes: string | null;
+  }>,
+  source: string,
+) {
+  return db.transaction(async (tx) => {
+    const existing = await tx
+      .select({ id: inventoryItems.id, name: inventoryItems.name, catalogNumber: inventoryItems.catalogNumber })
+      .from(inventoryItems)
+      .where(eq(inventoryItems.workspaceId, s.workspaceId));
+    const keyOf = (name: string, cat: string | null) => `${name.trim().toLowerCase()}|${(cat ?? '').trim().toLowerCase()}`;
+    const byKey = new Map(existing.map((e) => [keyOf(e.name, e.catalogNumber), e.id]));
+    const added: { id: string; name: string }[] = [];
+    const lots: { itemId: string; name: string; lotCode: string }[] = [];
+    const already: string[] = [];
+    for (const r of rows) {
+      const key = keyOf(r.name, r.catalogNumber);
+      let itemId = byKey.get(key);
+      const isNew = !itemId;
+      if (!itemId) {
+        const [row] = await tx
+          .insert(inventoryItems)
+          .values({
+            workspaceId: s.workspaceId,
+            name: r.name,
+            category: r.category,
+            supplier: r.supplier,
+            catalogNumber: r.catalogNumber,
+            unit: r.unit || 'unit',
+            storage: r.storage,
+            notes: [r.notes, `Imported from ${source}.`].filter(Boolean).join(' '),
+          })
+          .returning({ id: inventoryItems.id });
+        itemId = row!.id;
+        byKey.set(key, itemId);
+        added.push({ id: itemId, name: r.name });
+      }
+      if (r.lotCode) {
+        const inserted = await tx
+          .insert(inventoryLots)
+          .values({
+            workspaceId: s.workspaceId,
+            itemId,
+            lotCode: r.lotCode,
+            quantity: r.quantity ?? '0',
+            expiresOn: r.expiresOn,
+          })
+          .onConflictDoNothing()
+          .returning({ id: inventoryLots.id });
+        if (inserted.length) lots.push({ itemId, name: r.name, lotCode: r.lotCode });
+        else if (!isNew) already.push(`${r.name} (lot ${r.lotCode})`);
+      } else if (!isNew) {
+        already.push(r.name);
+      }
+    }
+    return { added, lots, already };
+  });
 }
 
 export async function adjustLotQuantity(s: SessionContext, lotId: string, quantity: string) {
