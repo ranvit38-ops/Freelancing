@@ -726,8 +726,11 @@ export const workspaceSubscriptions = pgTable(
     status: subscriptionStatus('status').notNull().default('trialing'),
     trialEndsAt: timestamp('trial_ends_at', { withTimezone: true }),
     currentPeriodEnd: timestamp('current_period_end', { withTimezone: true }),
-    /** PayPal's subscription id (I-…). Null for a trial or a comped lab. See migration 0025. */
+    /** From before payments moved to Stripe; no longer written. See migration 0025. */
     paypalSubscriptionId: text('paypal_subscription_id'),
+    /** Stripe's customer (cus_…) and subscription (sub_…). Null for a trial or a comped lab. See migration 0030. */
+    stripeCustomerId: text('stripe_customer_id'),
+    stripeSubscriptionId: text('stripe_subscription_id'),
     billingInterval: text('billing_interval').$type<'month' | 'year'>(),
     notifiedState: text('notified_state'),
     renewalReminderFor: timestamp('renewal_reminder_for', { withTimezone: true }),
@@ -737,7 +740,7 @@ export const workspaceSubscriptions = pgTable(
   (t) => ({ wsUniq: uniqueIndex('workspace_subscriptions_workspace_key').on(t.workspaceId) }),
 );
 
-/** PayPal retries webhooks; recording ids makes a replay a no-op. */
+/** Stripe (and before it PayPal) retries webhooks; recording event ids makes a replay a no-op. */
 export const processedPaypalEvents = pgTable('processed_paypal_events', {
   id: text('id').primaryKey(),
   createdAt: createdAt(),

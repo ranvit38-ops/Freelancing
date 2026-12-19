@@ -2,7 +2,7 @@
   "name": "labflow",
   "version": "0.1.0",
   "private": true,
-  "description": "Labquill — turn experiments into a living research record.",
+  "description": "Labquill \u2014 turn experiments into a living research record.",
   "scripts": {
     "predev": "node scripts/notices.mjs",
     "dev": "next dev -p 3001 -H 0.0.0.0",
@@ -10,6 +10,7 @@
     "pilot:check": "node scripts/pilot-check.mjs",
     "prebuild": "node scripts/notices.mjs",
     "build": "next build",
+    "vercel-build": "node scripts/migrate.mjs && npm run build",
     "start": "next start -p 3001 -H 0.0.0.0",
     "lint": "eslint src",
     "typecheck": "tsc --noEmit",
@@ -20,8 +21,8 @@
     "e2e:billing": "node e2e/billing.mjs",
     "e2e:fakes": "node e2e/fakes.mjs",
     "setup": "node scripts/setup.mjs",
-    "paypal:setup": "tsx scripts/paypal-setup.ts",
-    "e2e:responsive": "node e2e/responsive.mjs"
+    "e2e:responsive": "node e2e/responsive.mjs",
+    "stripe:setup": "tsx scripts/stripe-setup.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.128.0",
@@ -32,6 +33,7 @@
     "pg": "8.12.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "stripe": "^18.5.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {

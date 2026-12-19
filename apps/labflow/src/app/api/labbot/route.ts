@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { env } from '@/lib/env';
-import { rateLimit } from '@/lib/rate-limit';
+import { rateLimit } from '@/server/limits';
 import { getSession } from '@/server/auth';
 import { aiAccess, countAiUse, isRefusal } from '@/server/ai/access';
 import { recordAiGeneration } from '@/server/queries';
@@ -26,7 +26,7 @@ export async function POST(request: Request) {
   const access = await aiAccess(session);
   if (isRefusal(access)) return NextResponse.json({ error: access.error }, { status: access.status });
 
-  const limit = rateLimit(`labbot:${session.userId}`, { limit: 20, windowMs: 60_000 });
+  const limit = await rateLimit(`labbot:${session.userId}`, { limit: 20, windowMs: 60_000 });
   if (!limit.ok) {
     return NextResponse.json({ error: `That is a lot of questions at once. Try again in ${limit.retryAfterSec} seconds.` }, { status: 429 });
   }

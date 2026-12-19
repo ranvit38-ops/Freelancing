@@ -14,7 +14,8 @@ function runtime(source: NodeJS.ProcessEnv, key: string): string | undefined {
  * deployment works without anyone having to type its own URL in.
  */
 export function publicBaseUrl(): string | null {
-  const base = runtime(process.env, 'NEXT_PUBLIC_APP_URL')?.trim() || process.env.RENDER_EXTERNAL_URL;
+  const vercel = process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : undefined;
+  const base = runtime(process.env, 'NEXT_PUBLIC_APP_URL')?.trim() || process.env.RENDER_EXTERNAL_URL || vercel;
   return base ? base.replace(/\/$/, '') : null;
 }
 

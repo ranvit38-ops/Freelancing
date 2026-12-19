@@ -11,7 +11,10 @@ declare global {
 function createPool(): Pool {
   const pool = new Pool({
     connectionString: env().DATABASE_URL,
-    max: 10,
+    // Each copy of the app on Vercel opens its own pool, and many run at once:
+    // keep each small so together they stay inside the database's limit. Use
+    // Neon's "pooled" connection string there.
+    max: process.env.VERCEL ? 3 : 10,
     // Hosted Postgres (Neon, Supabase, Render) closes connections it thinks
     // are idle, and a free Neon database goes to sleep after five quiet
     // minutes. Letting ours go after ten seconds means the pool is never

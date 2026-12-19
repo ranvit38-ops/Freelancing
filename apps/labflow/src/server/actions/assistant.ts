@@ -10,7 +10,7 @@ import { MAX_DESCRIPTION } from '../ai/fill-record';
 import { MAX_PHOTOS } from '@/lib/labbot-photos';
 import { blockedReason } from '../paywall';
 import * as q from '../queries';
-import { rateLimit } from '@/lib/rate-limit';
+import { rateLimit } from '@/server/limits';
 import { experimentCode, pluralise } from '@/lib/display';
 import { normaliseSampleCode } from '@/lib/normalise';
 
@@ -58,7 +58,7 @@ export async function planAction(input: { text: string; today: string; images?: 
   if (text.length > MAX_DESCRIPTION) {
     return { error: `That is longer than ${MAX_DESCRIPTION.toLocaleString()} characters. Put the long parts in a file instead.` };
   }
-  const limit = rateLimit(`labbot-fill:${session.userId}`, { limit: 10, windowMs: 60_000 });
+  const limit = await rateLimit(`labbot-fill:${session.userId}`, { limit: 10, windowMs: 60_000 });
   if (!limit.ok) return { error: `Too many in a row. Try again in ${limit.retryAfterSec} seconds.` };
   const today = /^\d{4}-\d{2}-\d{2}$/.test(input.today) ? input.today : new Date().toISOString().slice(0, 10);
   try {

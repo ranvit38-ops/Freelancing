@@ -63,14 +63,14 @@ type BillingNotice = {
   planName: string;
   price: string;
   interval: 'month' | 'year';
-  /** e.g. "12 November 2026", or null when PayPal has not said yet. */
+  /** e.g. "12 November 2026", or null when Stripe has not said yet. */
   date: string | null;
   billingLink: string;
   termsLink: string;
 };
 
 const howToCancel = (b: BillingNotice) => [
-  'To cancel: open Billing in Labquill and choose "Cancel plan", or cancel it under Automatic payments in your PayPal account. The plan then stays active until the end of the period already paid for, and nothing more is charged.',
+  'To cancel: open Billing in Labquill and choose "Cancel plan", or "Manage billing" to cancel in Stripe. The plan then stays active until the end of the period already paid for, and nothing more is charged.',
   `Billing: ${b.billingLink}`,
   `Terms: ${b.termsLink}`,
 ];
@@ -82,7 +82,7 @@ export function subscriptionStartedEmail(b: BillingNotice): Email {
     text: [
       `Hi ${first},`,
       '',
-      `${b.labName} is now on the Labquill ${b.planName} plan, paid through PayPal.`,
+      `${b.labName} is now on the Labquill ${b.planName} plan, paid through Stripe.`,
       '',
       `It costs ${b.price} a ${b.interval} and renews automatically every ${b.interval} until you cancel.${b.date ? ` The next payment is due on ${b.date}.` : ''}`,
       '',
@@ -117,7 +117,7 @@ export function renewalReminderEmail(b: BillingNotice): Email {
     text: [
       `Hi ${first},`,
       '',
-      `The yearly ${b.planName} plan for ${b.labName} renews automatically${b.date ? ` on ${b.date}` : ''}, and PayPal will then charge ${b.price} for the next year.`,
+      `The yearly ${b.planName} plan for ${b.labName} renews automatically${b.date ? ` on ${b.date}` : ''}, and Stripe will then charge ${b.price} for the next year.`,
       '',
       'If that is what you want, there is nothing to do.',
       '',

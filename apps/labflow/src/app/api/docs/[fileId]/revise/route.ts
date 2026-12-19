@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { env } from '@/lib/env';
-import { rateLimit } from '@/lib/rate-limit';
+import { rateLimit } from '@/server/limits';
 import { getSession } from '@/server/auth';
 import { buildLabContext } from '@/server/ai/labbot';
 import { streamAnswer } from '@/server/ai/stream';
@@ -30,7 +30,7 @@ export async function POST(request: Request, props: { params: Promise<{ fileId: 
   if (!session) return NextResponse.json({ error: 'Sign in again.' }, { status: 401 });
   const access = await aiAccess(session);
   if (isRefusal(access)) return NextResponse.json({ error: access.error }, { status: access.status });
-  const limit = rateLimit(`labbot:${session.userId}`, { limit: 20, windowMs: 60_000 });
+  const limit = await rateLimit(`labbot:${session.userId}`, { limit: 20, windowMs: 60_000 });
   if (!limit.ok) return NextResponse.json({ error: `Try again in ${limit.retryAfterSec} seconds.` }, { status: 429 });
 
   const body = (await request.json().catch(() => ({}))) as { instruction?: unknown; body?: unknown; title?: unknown };

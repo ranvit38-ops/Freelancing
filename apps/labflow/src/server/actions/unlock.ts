@@ -3,7 +3,8 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { headers } from 'next/headers';
 import { revalidatePath } from 'next/cache';
-import { clientIp, rateLimit } from '@/lib/rate-limit';
+import { clientIp } from '@/lib/rate-limit';
+import { rateLimit } from '@/server/limits';
 import { requireSession } from '../authz';
 import { applySubscriptionEvent } from '../queries';
 import type { ActionState } from './types';
@@ -38,11 +39,11 @@ export async function redeemOwnerCodeAction(
   // stays slow however the address is dressed up. The server-wide cap means a
   // determined guesser can make the owner wait ten minutes, never get in.
   const window = { windowMs: 600_000 };
-  const blocked = [
+  const blocked = (await Promise.all([
     rateLimit(`unlock:user:${session.userId}`, { limit: 5, ...window }),
     rateLimit(`unlock:ip:${clientIp(await headers())}`, { limit: 5, ...window }),
     rateLimit('unlock:all', { limit: 30, ...window }),
-  ].find((check) => !check.ok);
+  ])).find((check) => !check.ok);
   if (blocked) {
     return { error: `Too many attempts. Try again in ${blocked.retryAfterSec} seconds.` };
   }
@@ -54,13 +55,13 @@ export async function redeemOwnerCodeAction(
     return { error: 'That code is not recognised.' };
   }
 
-  // Comped: the top plan, with no PayPal subscription behind it.
+  // Comped: the top plan, with no Stripe subscription behind it.
   await applySubscriptionEvent({
     workspaceId: session.workspaceId,
     plan: 'department',
     status: 'active',
     currentPeriodEnd: null,
-    paypalSubscriptionId: null,
+    stripeSubscriptionId: null,
     billingInterval: null,
   });
 

@@ -1800,9 +1800,9 @@ await step('export: the owner gets the whole record as a zip; another lab gets n
   const anon = await fetch(`${BASE}/api/export`);
   assert(anon.status === 401, `logged-out export: ${anon.status}`);
 });
-await step('PayPal webhook refuses unsigned events', async () => {
-  const r = await fetch(`${BASE}/api/paypal/webhook`, { method: 'POST', body: '{}', headers: { 'content-type': 'application/json' } });
-  // 400 with PayPal configured; 503 "not configured" without it. Never 2xx.
+await step('Stripe webhook refuses unsigned events', async () => {
+  const r = await fetch(`${BASE}/api/stripe/webhook`, { method: 'POST', body: '{}', headers: { 'content-type': 'application/json' } });
+  // 400 with Stripe configured; 503 "not configured" without it. Never 2xx.
   assert(r.status === 400 || r.status === 503, `status ${r.status}`);
 });
 await step('delete the second lab (typed confirmation)', async () => {

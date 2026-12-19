@@ -1,5 +1,5 @@
 import { AI_PER_PERSON_HOURLY, allowanceUsed, siteAiDailyLimit } from '@/lib/plans';
-import { rateLimit } from '@/lib/rate-limit';
+import { rateLimit } from '@/server/limits';
 import type { SessionContext } from '../auth';
 import { blockedReason, workspacePlan } from '../paywall';
 import { getLabAiKey, recordAiUse, siteAiUseLastDay, usageCounts } from '../queries';
@@ -48,7 +48,7 @@ export async function aiAccess(s: SessionContext): Promise<AiAccess | AiRefusal>
   // person cannot script hundreds of requests an hour, and the whole site
   // stops at a daily total, so a run of fake sign-ups costs a known amount
   // rather than whatever Anthropic would bill.
-  const person = rateLimit(`ai:user:${s.userId}`, { limit: AI_PER_PERSON_HOURLY, windowMs: 3_600_000 });
+  const person = await rateLimit(`ai:user:${s.userId}`, { limit: AI_PER_PERSON_HOURLY, windowMs: 3_600_000 });
   if (!person.ok) {
     return { error: `That is a lot of AI requests in an hour. Try again in ${Math.ceil(person.retryAfterSec / 60)} minutes.`, status: 429 };
   }

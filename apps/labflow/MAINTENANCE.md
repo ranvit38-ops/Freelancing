@@ -12,7 +12,7 @@ image. Run them locally with:
 ```bash
 cd apps/labflow
 npm run typecheck && npm run lint && npm test && npm run build
-npm run e2e:fakes &   # stand-ins for Claude, email, Google and PayPal
+npm run e2e:fakes &   # stand-ins for Claude, email, Google and Stripe
 npm run e2e && npm run e2e:billing
 ```
 
@@ -30,8 +30,8 @@ Good result: the URL tampering, isolation and private-experiment steps pass,
 and any new route has been added to them.
 
 **Billing: still impossible to get a plan without paying.**
-> Read src/server/paypal.ts, billing-sync.ts, actions/billing.ts and the PayPal
-> routes. Check that a plan only ever comes from PayPal's own copy of a
+> Read src/server/stripe.ts, billing-sync.ts, actions/billing.ts and the Stripe
+> routes. Check that a plan only ever comes from Stripe's own copy of a
 > subscription whose custom_id is this lab, that webhooks are verified and
 > de-duplicated, that an unpaid month stops the plan after PAYMENT_GRACE_DAYS,
 > and that nothing in a URL or form can choose the price. Extend e2e/billing.mjs

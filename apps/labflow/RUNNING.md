@@ -129,7 +129,7 @@ experiments and datasets, linked Google Sheets, tasks, the calendar feed, chat,
 documents, research updates, the AI allowance and a lab's own Claude key,
 inviting people and changing roles, two labs that must never see each other's
 records, the owner page, and every page on a laptop and a phone. AI, email,
-Google and PayPal run against stand-ins, so no keys or money are involved.
+Google and Stripe run against stand-ins, so no keys or money are involved.
 
 ```bash
 npm run e2e:fakes &
@@ -147,7 +147,7 @@ npm run e2e
 ```
 
 Paying is checked separately, because a pilot never bills: restart the server
-without `LABFLOW_PILOT_MODE` and with PayPal pointed at the stand-in, then run
+without `LABFLOW_PILOT_MODE` and with Stripe pointed at the stand-in, then run
 `npm run e2e:billing`. The variables are in `e2e/billing.mjs` and in CI.
 
 It runs the standalone server, laid out as the Dockerfile lays it out, so it

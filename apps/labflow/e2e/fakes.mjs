@@ -2,7 +2,7 @@
  * Stand-ins for the services Labquill talks to, so the end-to-end test drives
  * the real code paths without real keys, real money or real inboxes.
  *
- *   node e2e/fakes.mjs            # model :4555, email :4556, Google :4557, PayPal :4558
+ *   node e2e/fakes.mjs            # model :4555, email :4556, Google :4557, Stripe :4558
  *
  * Start the app pointed at them:
  *   ANTHROPIC_API_KEY=sk-ant-fake ANTHROPIC_BASE_URL=http://127.0.0.1:4555
@@ -260,82 +260,133 @@ serve(4557, async (req, res, _json, raw) => {
 });
 
 /**
- * PayPal on :4558: sign-in, subscriptions, plan changes, cancelling, and
- * webhook verification. Approving a subscription goes through this server, as
- * it does through paypal.com: the approve link activates it, then sends the
- * browser on to the app's return URL. A webhook signature of
- * "fake-good-signature" verifies; anything else does not. Plan ids ending in
- * Y are yearly. Products, plans and webhooks can also be created, for
- * `npm run paypal:setup`.
+ * Stripe on :4558: Checkout, subscriptions, cancelling, the Customer Portal.
+ * The app's Stripe client points here with STRIPE_API_BASE. Checkout and the
+ * portal are pages the browser visits, as on stripe.com: visiting the
+ * checkout page "pays" and sends the browser to the app's success URL.
+ * Webhooks are signed by the test itself with the shared STRIPE_WEBHOOK_SECRET.
+ * POST /__set/<sub> {status, periodEndInDays} plays out a renewal that failed
+ * or went through. Price ids ending in Y are yearly.
  */
-const subs = new Map();
-let paypalSeq = 0;
-const plans = new Map();
+const sessions = new Map();
+const stripeSubs = new Map();
+const portals = new Map();
+let stripeSeq = 0;
+// The run stamp keeps ids unique across restarts, as real Stripe ids are.
+const stripeRun = Date.now().toString(36);
+const stripeId = (prefix) => `${prefix}_FAKE${stripeRun}${String(++stripeSeq).padStart(8, "0")}`;
+const stripeDays = (n) => Math.floor(Date.now() / 1000) + Math.round(n * 86_400);
 const json = (res, status, body) => {
   res.writeHead(status, { 'content-type': 'application/json' });
   res.end(body === undefined ? '' : JSON.stringify(body));
 };
-const days = (n) => new Date(Date.now() + n * 86_400_000).toISOString();
-serve(4558, (req, res, body) => {
+/** Stripe's form encoding, a[b][0][c]=v, back into objects. */
+function stripeForm(raw) {
+  const out = {};
+  for (const [key, value] of new URLSearchParams(raw)) {
+    const path = key.replace(/\]/g, '').split('[');
+    let node = out;
+    path.forEach((part, i) => {
+      if (i === path.length - 1) node[part] = value;
+      else node = node[part] ??= {};
+    });
+  }
+  return out;
+}
+const subObject = (s) => ({
+  id: s.id,
+  object: 'subscription',
+  status: s.status,
+  cancel_at_period_end: s.cancelAtPeriodEnd,
+  customer: s.customer,
+  metadata: s.metadata,
+  items: { object: 'list', data: [{ id: s.itemId, object: 'subscription_item', price: { id: s.price, object: 'price' }, current_period_end: s.periodEnd }] },
+});
+serve(4558, (req, res, parsed, raw) => {
   const url = new URL(req.url, 'http://127.0.0.1:4558');
   const path = url.pathname;
-  if (path === '/v1/oauth2/token') return json(res, 200, { access_token: 'fake-paypal-token', expires_in: 3600 });
-  if (path === '/v1/catalogs/products') return json(res, 201, { id: 'PROD-FAKE' });
-  if (path === '/v1/billing/plans' && req.method === 'POST') {
-    const id = `P-FAKE${++paypalSeq}${body.billing_cycles?.[0]?.frequency?.interval_unit === 'YEAR' ? 'Y' : 'M'}`;
-    plans.set(id, { id, status: 'ACTIVE', ...body });
-    return json(res, 201, plans.get(id));
+  const body = req.headers['content-type']?.includes('json') ? parsed : stripeForm(raw);
+  const notFound = () => json(res, 404, { error: { type: 'invalid_request_error', message: `No such object: ${path}` } });
+
+  if (path === '/v1/checkout/sessions' && req.method === 'POST') {
+    const id = stripeId('cs_test');
+    sessions.set(id, {
+      id,
+      price: body.line_items?.['0']?.price,
+      workspaceId: body.client_reference_id,
+      metadata: body.subscription_data?.metadata ?? {},
+      customer: body.customer ?? null,
+      success: body.success_url,
+      subscription: null,
+    });
+    return json(res, 200, { id, object: 'checkout.session', url: `http://127.0.0.1:4558/checkout/${id}`, client_reference_id: body.client_reference_id });
   }
-  if (path.startsWith('/v1/billing/plans/')) {
-    const plan = plans.get(path.split('/').pop());
-    return plan ? json(res, 200, plan) : json(res, 404, { message: 'not found' });
-  }
-  if (path === '/v1/notifications/webhooks') return json(res, 201, { id: 'WH-FAKE' });
-  if (path === '/v1/notifications/verify-webhook-signature') {
-    return json(res, 200, { verification_status: body.transmission_sig === 'fake-good-signature' ? 'SUCCESS' : 'FAILURE' });
-  }
-  if (path === '/v1/billing/subscriptions' && req.method === 'POST') {
-    const id = `I-FAKE${String(++paypalSeq).padStart(8, '0')}`;
-    subs.set(id, { id, status: 'APPROVAL_PENDING', plan_id: body.plan_id, custom_id: body.custom_id, subscriber: body.subscriber, returnUrl: body.application_context.return_url });
-    return json(res, 201, { id, status: 'APPROVAL_PENDING', links: [{ rel: 'approve', href: `http://127.0.0.1:4558/approve/${id}` }] });
-  }
-  // Test control: what PayPal would say after a renewal failed or went through.
-  const set = /^\/__set\/(I-[A-Z0-9]+)$/.exec(path);
-  if (set && subs.has(set[1])) {
-    const sub = subs.get(set[1]);
-    if (body.status) sub.status = body.status;
-    if (body.nextInDays !== undefined) sub.next = days(body.nextInDays);
-    return json(res, 200, { ok: true });
-  }
-  const m = /^\/v1\/billing\/subscriptions\/(I-[A-Z0-9]+)(\/(cancel|revise))?$/.exec(path);
+  let m = /^\/v1\/checkout\/sessions\/([\w]+)$/.exec(path);
   if (m) {
-    const sub = subs.get(m[1]);
-    if (!sub) return json(res, 404, { name: 'RESOURCE_NOT_FOUND', message: 'not found' });
-    if (m[3] === 'cancel') {
-      sub.status = 'CANCELLED';
-      delete sub.next;
-      return json(res, 204);
-    }
-    if (m[3] === 'revise') {
-      sub.pendingPlan = body.plan_id;
-      sub.returnUrl = body.application_context.return_url;
-      return json(res, 200, { plan_id: body.plan_id, links: [{ rel: 'approve', href: `http://127.0.0.1:4558/approve/${sub.id}` }] });
-    }
-    const { returnUrl, pendingPlan, next, ...shown } = sub;
-    return json(res, 200, { ...shown, billing_info: next ? { next_billing_time: next } : {} });
+    const s = sessions.get(m[1]);
+    if (!s) return notFound();
+    return json(res, 200, { id: s.id, object: 'checkout.session', client_reference_id: s.workspaceId, subscription: s.subscription, customer: s.customer });
   }
-  // The subscriber approves "on PayPal", then goes back to the app.
-  const approve = /^\/approve\/(I-[A-Z0-9]+)$/.exec(path);
-  if (approve && subs.has(approve[1])) {
-    const sub = subs.get(approve[1]);
-    if (sub.pendingPlan) sub.plan_id = sub.pendingPlan;
-    delete sub.pendingPlan;
-    sub.status = 'ACTIVE';
-    sub.next = days(sub.plan_id.endsWith('Y') ? 365 : 30);
-    res.writeHead(302, { location: `${sub.returnUrl}?subscription_id=${sub.id}&ba_token=BA-FAKE&token=EC-FAKE` });
+  // The customer pays on "Stripe", and is sent back to the app.
+  m = /^\/checkout\/([\w]+)$/.exec(path);
+  if (m && sessions.has(m[1])) {
+    const s = sessions.get(m[1]);
+    const sub = {
+      id: stripeId('sub'),
+      itemId: stripeId('si'),
+      customer: s.customer ?? stripeId('cus'),
+      price: s.price,
+      status: 'active',
+      cancelAtPeriodEnd: false,
+      metadata: s.metadata,
+      periodEnd: stripeDays(String(s.price).endsWith('Y') ? 365 : 30),
+    };
+    stripeSubs.set(sub.id, sub);
+    s.subscription = sub.id;
+    s.customer = sub.customer;
+    res.writeHead(302, { location: s.success.replace('{CHECKOUT_SESSION_ID}', s.id) });
     return res.end();
   }
-  json(res, 404, { message: `fake PayPal has no ${req.method} ${path}` });
+  m = /^\/v1\/subscriptions\/([\w]+)$/.exec(path);
+  if (m) {
+    const sub = stripeSubs.get(m[1]);
+    if (!sub) return notFound();
+    if (req.method === 'POST') {
+      if (body.cancel_at_period_end !== undefined) sub.cancelAtPeriodEnd = body.cancel_at_period_end === 'true';
+      if (body.items?.['0']?.price) sub.price = body.items['0'].price;
+    }
+    return json(res, 200, subObject(sub));
+  }
+  if (path === '/v1/billing_portal/sessions' && req.method === 'POST') {
+    const id = stripeId('bps');
+    portals.set(id, { customer: body.customer, returnUrl: body.return_url, flow: body.flow_data ?? null });
+    return json(res, 200, { id, object: 'billing_portal.session', url: `http://127.0.0.1:4558/portal/${id}` });
+  }
+  // The portal: a plan change confirmed here is applied, then back to the app.
+  m = /^\/portal\/([\w]+)$/.exec(path);
+  if (m && portals.has(m[1])) {
+    const p = portals.get(m[1]);
+    const change = p.flow?.subscription_update_confirm;
+    if (change) {
+      const sub = stripeSubs.get(change.subscription);
+      if (sub) {
+        sub.price = change.items['0'].price;
+        sub.periodEnd = stripeDays(String(sub.price).endsWith('Y') ? 365 : 30);
+      }
+      res.writeHead(302, { location: p.flow.after_completion?.redirect?.return_url ?? p.returnUrl });
+      return res.end();
+    }
+    res.writeHead(200, { 'content-type': 'text/html' });
+    return res.end(`<!doctype html><title>Stripe portal</title><h1>Fake Stripe customer portal</h1><a href="${p.returnUrl}">Return</a>`);
+  }
+  m = /^\/__set\/([\w]+)$/.exec(path);
+  if (m && stripeSubs.has(m[1])) {
+    const sub = stripeSubs.get(m[1]);
+    if (body.status) sub.status = body.status;
+    if (body.periodEndInDays !== undefined) sub.periodEnd = stripeDays(Number(body.periodEndInDays));
+    return json(res, 200, { ok: true });
+  }
+  notFound();
 });
 
-console.log('fakes: model :4555, email :4556, Google token and Drive :4557, PayPal :4558');
+console.log('fakes: model :4555, email :4556, Google token and Drive :4557, Stripe :4558');

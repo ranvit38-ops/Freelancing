@@ -1,6 +1,6 @@
 'use server';
 
-import { rateLimit } from '@/lib/rate-limit';
+import { rateLimit } from '@/server/limits';
 import { requireSession } from '../authz';
 import { MailNotConfiguredError, MailSendError, absoluteUrl, mailSetupProblem, sendEmail } from '../mailer';
 import type { ActionState } from './types';
@@ -13,7 +13,7 @@ import type { ActionState } from './types';
  */
 export async function sendTestEmailAction(_prev: ActionState, _formData: FormData): Promise<ActionState> {
   const session = await requireSession();
-  const limit = rateLimit(`test-email:${session.userId}`, { limit: 3, windowMs: 60_000 });
+  const limit = await rateLimit(`test-email:${session.userId}`, { limit: 3, windowMs: 60_000 });
   if (!limit.ok) return { error: `Try again in ${limit.retryAfterSec} seconds.` };
 
   const problem = mailSetupProblem();

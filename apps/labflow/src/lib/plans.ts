@@ -9,7 +9,7 @@
  *
  * There is deliberately no per-person add-on. A lab that outgrows its plan
  * moves up a plan. That keeps the price a lab can state in one sentence, and
- * keeps PayPal down to three products with nothing metered.
+ * keeps Stripe down to three products with nothing metered.
  */
 
 export type PlanId = 'free' | 'lab' | 'group' | 'department';
@@ -201,7 +201,7 @@ function trialLive(sub: SubscriptionState, now: Date): boolean {
 }
 
 /**
- * Days after a payment was due that the plan keeps running while PayPal
+ * Days after a payment was due that the plan keeps running while Stripe
  * retries the card. After that, no payment means no plan.
  */
 export const PAYMENT_GRACE_DAYS = 3;
@@ -219,9 +219,9 @@ export function paymentOverdue(sub: SubscriptionState, now: Date = new Date()): 
 }
 
 function paidActive(sub: SubscriptionState, now: Date): boolean {
-  // Paid up to the end of the period, plus a few days while PayPal retries a
+  // Paid up to the end of the period, plus a few days while Stripe retries a
   // failed card. Every renewal moves the period end on; a month that is never
-  // paid for ends the plan. With no period end known yet (PayPal still
+  // paid for ends the plan. With no period end known yet (Stripe still
   // setting up), the status is trusted.
   if (sub.status === 'active' || sub.status === 'past_due') {
     const deadline = paymentDeadline(sub);
@@ -287,10 +287,10 @@ export function subscriptionNotice(
   const deadline = paymentDeadline(sub);
   const day = (d: Date) => d.toLocaleDateString('en-US', { day: 'numeric', month: 'long', year: 'numeric' });
   if ((sub.status === 'past_due' || sub.status === 'active') && deadline && deadline.getTime() <= now.getTime()) {
-    return 'This lab is read-only because its last payment never arrived. Everything already recorded stays readable. Pay in PayPal, or choose a plan, to write again.';
+    return 'This lab is read-only because its last payment never arrived. Everything already recorded stays readable. Update the card (Billing, then Manage billing) or choose a plan to write again.';
   }
   if (sub.status === 'past_due' || paymentOverdue(sub, now)) {
-    return `This month's payment has not gone through. Fix it in PayPal by ${deadline ? day(deadline) : 'the next few days'}, or the plan stops and the lab becomes read-only.`;
+    return `This month's payment has not gone through. Update the card (Billing, then Manage billing) by ${deadline ? day(deadline) : 'the next few days'}, or the plan stops and the lab becomes read-only.`;
   }
   if (sub.status === 'trialing') {
     if (!sub.trialEndsAt) return null;
@@ -333,12 +333,12 @@ export function toSubscriptionState(row: {
 
 /**
  * Shown beside the buttons that start a subscription, and in the emails about
- * it: that it renews, and how to stop it. PayPal's approval page shows the
+ * it: that it renews, and how to stop it. Stripe's checkout page shows the
  * price and period itself.
  */
 export const RENEWAL_TERMS =
   'Plans renew automatically at the end of each month or year, at the price shown, until you cancel. ' +
-  'Cancel any time in Labquill under Billing, then Cancel plan, or in your PayPal account under Automatic payments; ' +
+  'Cancel any time in Labquill under Billing, then Cancel plan, or from Manage billing; ' +
   'the plan stays active until the end of the period you have paid for, and nothing more is charged.';
 
 /** Said when a lab has used its month of AI requests: what the next plan gives, and the own-key way out. */

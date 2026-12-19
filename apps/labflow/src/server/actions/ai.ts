@@ -17,7 +17,7 @@ import { hasFeature } from '../paywall';
 import { aiAccess, countAiUse, isRefusal } from '../ai/access';
 import { fillRecordFromText, MAX_DESCRIPTION, type FilledRecord } from '../ai/fill-record';
 import { listProtocolVersionOptions } from '../queries';
-import { rateLimit } from '@/lib/rate-limit';
+import { rateLimit } from '@/server/limits';
 
 export type AnalysisState = {
   error?: string;
@@ -160,7 +160,7 @@ export async function fillRecordAction(input: { text: string; today: string }): 
   if (text.length > MAX_DESCRIPTION) {
     return { error: `That is longer than ${MAX_DESCRIPTION.toLocaleString()} characters. Put the long parts in a file instead.` };
   }
-  const limit = rateLimit(`fill-record:${session.userId}`, { limit: 10, windowMs: 60_000 });
+  const limit = await rateLimit(`fill-record:${session.userId}`, { limit: 10, windowMs: 60_000 });
   if (!limit.ok) return { error: `Too many in a row. Try again in ${limit.retryAfterSec} seconds.` };
   const today = /^\d{4}-\d{2}-\d{2}$/.test(input.today) ? input.today : new Date().toISOString().slice(0, 10);
   try {

@@ -11,8 +11,8 @@ import {
   paymentOverdue,
   type SubscriptionState,
 } from '@/lib/plans';
-import { syncSubscriptionFromPayPal } from './billing-sync';
-import { billingProblem } from './paypal';
+import { syncSubscriptionFromStripe } from './billing-sync';
+import { billingProblem } from './stripe';
 import { PILOT_PLAN, pilotMode } from '@/lib/pilot';
 import { getSubscription, getSubscriptionByWorkspace, usageCounts } from './queries';
 import type { SessionContext } from './auth';
@@ -94,15 +94,15 @@ async function planFrom(
   let row = await load();
   let state = toSubscriptionState(row);
   // The month ran out with no renewal recorded. Before treating that as "not
-  // paid", ask PayPal: a renewal whose webhook was lost must not cost a lab
+  // paid", ask Stripe: a renewal whose webhook was lost must not cost a lab
   // that paid its plan. Asked at most every 15 minutes per lab.
-  if (row?.paypalSubscriptionId && state && paymentOverdue(state) && !billingProblem() && dueForCheck(row.workspaceId)) {
+  if (row?.stripeSubscriptionId && state && paymentOverdue(state) && !billingProblem() && dueForCheck(row.workspaceId)) {
     try {
-      await syncSubscriptionFromPayPal(row.workspaceId, row.paypalSubscriptionId);
+      await syncSubscriptionFromStripe(row.workspaceId, row.stripeSubscriptionId);
       row = await load();
       state = toSubscriptionState(row);
     } catch (error) {
-      console.warn(`[labflow] could not re-check the plan with PayPal: ${(error as Error).message}`);
+      console.warn(`[labflow] could not re-check the plan with Stripe: ${(error as Error).message}`);
     }
   }
   return {

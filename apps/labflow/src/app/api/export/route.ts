@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server';
 import { getSession } from '@/server/auth';
 import { buildLabExport } from '@/server/export';
-import { headerSafeFilename, rateLimit } from '@/lib/rate-limit';
+import { headerSafeFilename, streamBody } from '@/lib/rate-limit';
+import { rateLimit } from '@/server/limits';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -17,12 +18,12 @@ export async function GET() {
   if (session.role === 'member') {
     return NextResponse.json({ error: 'Only the lab’s owners and admins can export everything.' }, { status: 403 });
   }
-  const limit = rateLimit(`export:${session.userId}`, { limit: 3, windowMs: 3_600_000 });
+  const limit = await rateLimit(`export:${session.userId}`, { limit: 3, windowMs: 3_600_000 });
   if (!limit.ok) {
     return NextResponse.json({ error: `Exports are limited to three an hour. Try again in ${Math.ceil(limit.retryAfterSec / 60)} minutes.` }, { status: 429 });
   }
   const { zip, filename } = await buildLabExport(session);
-  return new NextResponse(new Uint8Array(zip), {
+  return new NextResponse(streamBody(new Uint8Array(zip)), {
     headers: {
       'Content-Type': 'application/zip',
       'Content-Length': String(zip.byteLength),

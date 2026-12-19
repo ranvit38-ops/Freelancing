@@ -88,14 +88,14 @@ export default function TermsPage() {
       title: 'Paid plans',
       body: [
         [
-          'Prices are shown on the Pricing page. Paid plans are billed in advance, monthly or yearly, through PayPal, plus any tax that applies. PayPal\'s own terms also apply to the payment.',
+          'Prices are shown on the Pricing page. Paid plans are billed in advance, monthly or yearly, through Stripe, plus any tax that applies. Stripe\'s own terms also apply to the payment.',
           'A paid plan renews automatically at the end of each period at the price then in effect, and you are charged for each renewal, until you cancel.',
-          'You can cancel at any time in Labquill under Billing, then Cancel plan, or in your PayPal account under Automatic payments. Cancelling stops the next renewal; the plan stays active until the end of the period you have paid for. We email a confirmation when a plan starts and when it is cancelled.',
+          'You can cancel at any time in Labquill under Billing, then Cancel plan, or through Manage billing. Cancelling stops the next renewal; the plan stays active until the end of the period you have paid for. We email a confirmation when a plan starts and when it is cancelled.',
           'For yearly plans we email the lab\'s owners and admins a reminder about a month before each renewal, with the price and how to cancel.',
           'Payments are not refunded for partly used periods, except where the law requires it.',
           'We will email the lab\'s owners at least 30 days before a price change applies to their renewal.',
           `A person's first lab gets ${TRIAL_DAYS} days of the Lab plan free, without a card. When the trial ends the lab moves to the free plan. Nothing is charged unless you choose a plan.`,
-          'Each period must be paid for. If a renewal payment does not go through, PayPal retries it, and the plan keeps running for 3 days after it was due; if it is still unpaid after that, the plan stops. Paying, or choosing a plan again, turns it back on.',
+          'Each period must be paid for. If a renewal payment does not go through, Stripe retries it, and the plan keeps running for 3 days after it was due; if it is still unpaid after that, the plan stops. Paying, or choosing a plan again, turns it back on.',
           'If a paid plan ends, the lab becomes read-only. Nothing is deleted because a payment stopped.',
         ],
       ],

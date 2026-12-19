@@ -3281,7 +3281,7 @@ export async function getSubscription(s: SessionContext) {
 /**
  * The same row keyed on the workspace rather than a session.
  *
- * Reconciling with PayPal runs from a redirect and from a webhook, neither of
+ * Reconciling with Stripe runs from a redirect and from a webhook, neither of
  * which has a workspace-scoped session to hand.
  */
 export async function getSubscriptionByWorkspace(workspaceId: string) {
@@ -3350,7 +3350,7 @@ export async function startTrial(
 }
 
 /**
- * Applied from PayPal's webhook and return redirect, so it is keyed on the
+ * Applied from Stripe's webhook and return redirect, so it is keyed on the
  * workspace rather than a session: there is no user in a webhook request.
  */
 export async function applySubscriptionEvent(input: {
@@ -3358,7 +3358,8 @@ export async function applySubscriptionEvent(input: {
   plan: string | null;
   status: 'trialing' | 'active' | 'past_due' | 'canceled' | 'none';
   currentPeriodEnd: Date | null;
-  paypalSubscriptionId: string | null;
+  stripeSubscriptionId: string | null;
+  stripeCustomerId?: string | null;
   billingInterval: 'month' | 'year' | null;
 }) {
   await db
@@ -3370,7 +3371,8 @@ export async function applySubscriptionEvent(input: {
         plan: input.plan,
         status: input.status,
         currentPeriodEnd: input.currentPeriodEnd,
-        paypalSubscriptionId: input.paypalSubscriptionId,
+        stripeSubscriptionId: input.stripeSubscriptionId,
+        ...(input.stripeCustomerId !== undefined ? { stripeCustomerId: input.stripeCustomerId } : {}),
         billingInterval: input.billingInterval,
         updatedAt: new Date(),
       },
@@ -3378,7 +3380,7 @@ export async function applySubscriptionEvent(input: {
 }
 
 /** True the first time an event id is seen; false on a replay. */
-export async function claimPayPalEvent(eventId: string): Promise<boolean> {
+export async function claimBillingEvent(eventId: string): Promise<boolean> {
   const rows = await db
     .insert(processedPaypalEvents)
     .values({ id: eventId })
@@ -3428,7 +3430,7 @@ export async function claimDueRenewalReminders() {
       and(
         eq(workspaceSubscriptions.billingInterval, 'year'),
         eq(workspaceSubscriptions.status, 'active'),
-        sql`${workspaceSubscriptions.paypalSubscriptionId} is not null`,
+        sql`${workspaceSubscriptions.stripeSubscriptionId} is not null`,
         sql`${workspaceSubscriptions.currentPeriodEnd} between now() + interval '25 days' and now() + interval '35 days'`,
         sql`${workspaceSubscriptions.renewalReminderFor} is distinct from ${workspaceSubscriptions.currentPeriodEnd}`,
       ),

@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
-import { rateLimit } from '@/lib/rate-limit';
+import { rateLimit } from '@/server/limits';
 import { getSession } from '@/server/auth';
 import { driveConfigured, linkSheet } from '@/server/drive-import';
 import { NotFoundInWorkspaceError } from '@/server/not-found';
@@ -18,7 +18,7 @@ export async function POST(request: Request) {
   }
   const blocked = await blockedReason(session, 'upload');
   if (blocked) return NextResponse.json({ error: blocked }, { status: 402 });
-  const limit = rateLimit(`drive:${session.userId}`, { limit: 10, windowMs: 60_000 });
+  const limit = await rateLimit(`drive:${session.userId}`, { limit: 10, windowMs: 60_000 });
   if (!limit.ok) return NextResponse.json({ error: `Try again in ${limit.retryAfterSec} seconds.` }, { status: 429 });
 
   const body = (await request.json().catch(() => ({}))) as {

@@ -90,7 +90,8 @@ const nextConfig = {
   images: { unoptimized: true },
   // Bundles the server and only the dependencies it actually reaches, so the
   // container does not need node_modules or a package manager to boot.
-  output: 'standalone',
+  // Docker and Render run the standalone server; Vercel builds its own way.
+  output: process.env.VERCEL ? undefined : 'standalone',
   // This app has its own lockfile inside a repository that has another at the
   // root. Without saying so, Next takes the repository root as the project and
   // nests the standalone server under apps/labflow/, where the Dockerfile does

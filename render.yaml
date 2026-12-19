@@ -17,7 +17,7 @@
 # and the site address itself. Nothing secret is written in this file, which
 # is why it is safe to commit.
 #
-# Everything optional (email, Google sign-in, PayPal, your legal name) is added
+# Everything optional (email, Google sign-in, Stripe, your legal name) is added
 # later under the service's Environment tab, when you want it. DEPLOY.md lists
 # each one; the site says plainly when one is missing rather than breaking.
 #

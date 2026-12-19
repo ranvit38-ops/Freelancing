@@ -3,19 +3,19 @@
 import { useActionState } from 'react';
 import { Badge, Card, FormError, cx } from './ui';
 import { SubmitButton } from './submit-button';
-import { cancelPlanAction, startCheckoutAction, syncBillingAction } from '@/server/actions/billing';
+import { cancelPlanAction, startCheckoutAction, syncBillingAction, openBillingPortalAction } from '@/server/actions/billing';
 import { noState } from '@/server/actions/types';
 import Link from 'next/link';
 import { PLANS, PLAN_ORDER, RENEWAL_TERMS, type PlanId } from '@/lib/plans';
 
-/** The plan cards. Choosing one opens PayPal to approve the subscription. */
+/** The plan cards. Choosing one opens Stripe Checkout to subscribe. */
 export function PlanPicker({
   currentPlan,
   currentInterval,
   canManage,
 }: {
   currentPlan: PlanId | null;
-  /** Set only while a PayPal subscription is live, so its own button can say so. */
+  /** Set only while a Stripe subscription is live, so its own button can say so. */
   currentInterval: 'month' | 'year' | null;
   canManage: boolean;
 }) {
@@ -88,7 +88,7 @@ export function PlanPicker({
                         tone={interval === 'month' && !current ? 'primary' : 'secondary'}
                         className="w-full"
                         disabled={!canManage || mine}
-                        pendingLabel="Opening PayPal…"
+                        pendingLabel="Opening Stripe…"
                       >
                         {mine
                           ? `Your current plan, $${price.toLocaleString('en-US')} a ${interval}`
@@ -111,7 +111,7 @@ export function PlanPicker({
   );
 }
 
-/** Cancel inside Labquill, in one step, without hunting through PayPal. */
+/** Cancel inside Labquill, in one step. */
 export function CancelPlanForm({ activeUntil }: { activeUntil: string | null }) {
   const [state, action] = useActionState(cancelPlanAction, noState);
   if (state.ok) {
@@ -131,7 +131,7 @@ export function CancelPlanForm({ activeUntil }: { activeUntil: string | null }) 
           that the lab becomes read-only. Nothing is deleted.
         </span>
       </label>
-      <SubmitButton tone="secondary" size="sm" pendingLabel="Cancelling with PayPal…">
+      <SubmitButton tone="secondary" size="sm" pendingLabel="Cancelling…">
         Cancel plan
       </SubmitButton>
     </form>
@@ -139,7 +139,7 @@ export function CancelPlanForm({ activeUntil }: { activeUntil: string | null }) 
 }
 
 /**
- * Re-reads the plan from PayPal.
+ * Re-reads the plan from Stripe.
  *
  * Here for the case where someone has paid and the workspace still says
  * otherwise, which is what a lost webhook looks like from the inside.
@@ -154,8 +154,21 @@ export function SyncBillingButton() {
           {state.message}
         </p>
       ) : null}
-      <SubmitButton tone="ghost" size="sm" pendingLabel="Asking PayPal…">
-        Paid but still not showing? Refresh from PayPal
+      <SubmitButton tone="ghost" size="sm" pendingLabel="Asking Stripe…">
+        Paid but still not showing? Refresh from Stripe
+      </SubmitButton>
+    </form>
+  );
+}
+
+/** Stripe's Customer Portal: change the card, see invoices and receipts. */
+export function ManageBillingButton() {
+  const [state, action] = useActionState(openBillingPortalAction, noState);
+  return (
+    <form action={action} className="space-y-2">
+      <FormError>{state.error}</FormError>
+      <SubmitButton tone="secondary" size="sm" pendingLabel="Opening Stripe…">
+        Manage billing: card, invoices, receipts
       </SubmitButton>
     </form>
   );

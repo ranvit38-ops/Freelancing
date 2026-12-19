@@ -3,7 +3,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { revalidatePath } from 'next/cache';
 import { normaliseEmail } from '@/lib/normalise';
-import { rateLimit } from '@/lib/rate-limit';
+import { rateLimit } from '@/server/limits';
 import { PLANS } from '@/lib/plans';
 import { isValidEmail } from '@/lib/validation';
 import { parseEmails } from '@/lib/bulk-input';
@@ -78,10 +78,10 @@ export async function inviteMemberAction(
     // a compromised admin account cannot turn this into a way to send spam.
     // And across the whole site: many fresh labs, each inviting its 30,
     // would still be a spam run under your domain's name.
-    const limit = [
+    const limit = (await Promise.all([
       rateLimit(`invite:${session.workspaceId}`, { limit: 30, windowMs: 10 * 60_000 }),
       rateLimit('invite:all', { limit: 150, windowMs: 60 * 60_000 }),
-    ].find((l) => !l.ok) ?? { ok: true, retryAfterSec: 0 };
+    ])).find((l) => !l.ok) ?? { ok: true, retryAfterSec: 0 };
     if (!limit.ok) {
       results.push({ email, error: `Not invited: too many invitations at once. Try again in ${limit.retryAfterSec} seconds.` });
       continue;

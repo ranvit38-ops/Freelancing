@@ -186,7 +186,7 @@ export async function GET(request: Request) {
         plan: 'department',
         status: 'active',
         currentPeriodEnd: null,
-        paypalSubscriptionId: null,
+        stripeSubscriptionId: null,
         billingInterval: null,
       });
       console.info(`[labflow] owner account signed in, workspace comped: ${email}`);

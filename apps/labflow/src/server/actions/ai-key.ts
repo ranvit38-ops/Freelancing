@@ -1,7 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { rateLimit } from '@/lib/rate-limit';
+import { rateLimit } from '@/server/limits';
 import { encryptionConfigured } from '@/lib/secret-box';
 import { checkAnthropicKey, looksLikeAnthropicKey } from '../ai/key-check';
 import { requireSession } from '../authz';
@@ -25,7 +25,7 @@ export async function saveLabAiKeyAction(_prev: ActionState, formData: FormData)
       error: 'This site cannot store keys yet: LABFLOW_ENCRYPTION_KEY is not set on the server. Nothing was saved.',
     };
   }
-  const limit = rateLimit(`ai-key:${session.workspaceId}`, { limit: 5, windowMs: 10 * 60_000 });
+  const limit = await rateLimit(`ai-key:${session.workspaceId}`, { limit: 5, windowMs: 10 * 60_000 });
   if (!limit.ok) return { error: `Too many tries. Try again in ${Math.ceil(limit.retryAfterSec / 60)} minutes.` };
 
   const apiKey = String(formData.get('apiKey') ?? '').trim();
@@ -71,7 +71,7 @@ export async function testAiConnectionAction(): Promise<{ ok: boolean; message: 
   if (session.role === 'member') return { ok: false, message: 'Only an owner or admin can run the check.' };
   const access = await aiAccess(session);
   if (isRefusal(access)) return { ok: false, message: access.error };
-  const limited = rateLimit(`ai-test:${session.workspaceId}`, { limit: 5, windowMs: 60_000 });
+  const limited = await rateLimit(`ai-test:${session.workspaceId}`, { limit: 5, windowMs: 60_000 });
   if (!limited.ok) return { ok: false, message: `Try again in ${limited.retryAfterSec} seconds.` };
   const started = Date.now();
   try {

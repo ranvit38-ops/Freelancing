@@ -44,7 +44,7 @@ export async function ownerSummary(session: SessionContext) {
       status: workspaceSubscriptions.status,
       trialEndsAt: workspaceSubscriptions.trialEndsAt,
       currentPeriodEnd: workspaceSubscriptions.currentPeriodEnd,
-      paypalSubscriptionId: workspaceSubscriptions.paypalSubscriptionId,
+      stripeSubscriptionId: workspaceSubscriptions.stripeSubscriptionId,
       billingInterval: workspaceSubscriptions.billingInterval,
       members: sql<number>`(
         select count(*)::int from "workspace_members" m where m.workspace_id = workspaces.id
@@ -70,8 +70,8 @@ export async function ownerSummary(session: SessionContext) {
     .leftJoin(workspaceSubscriptions, eq(workspaceSubscriptions.workspaceId, workspaces.id))
     .orderBy(desc(workspaces.createdAt));
 
-  // Only labs with a PayPal subscription pay; a comped lab is active and free.
-  const paying = rows.filter((r) => r.paypalSubscriptionId && (r.status === 'active' || r.status === 'past_due'));
+  // Only labs with a Stripe subscription pay; a comped lab is active and free.
+  const paying = rows.filter((r) => r.stripeSubscriptionId && (r.status === 'active' || r.status === 'past_due'));
   const monthlyRevenue = paying.reduce(
     (sum, r) =>
       sum + (r.plan && isPlanId(r.plan) ? (r.billingInterval === 'year' ? PLANS[r.plan].yearly / 12 : monthlyTotal(r.plan)) : 0),
@@ -101,8 +101,8 @@ export async function ownerSummary(session: SessionContext) {
       canceled: rows.filter((r) => r.status === 'canceled').length,
       free: rows.filter((r) => !r.status || r.status === 'none').length,
       monthlyRevenue,
-      /** PayPal is connected only if at least one workspace has a subscription. */
-      paypalLinked: rows.filter((r) => Boolean(r.paypalSubscriptionId)).length,
+      /** Stripe is connected only if at least one workspace has a subscription. */
+      stripeLinked: rows.filter((r) => Boolean(r.stripeSubscriptionId)).length,
     },
   };
 }

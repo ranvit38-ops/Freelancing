@@ -145,23 +145,22 @@ jobs:
       - name: Every page at phone, tablet and desktop width
         run: npm run e2e:responsive
 
-      # Paying needs a server that is not a pilot, with PayPal pointed at the
+      # Paying needs a server that is not a pilot, with Stripe pointed at the
       # stand-in on :4558.
-      - name: Restart outside pilot mode, with PayPal
+      - name: Restart outside pilot mode, with Stripe
         env:
           LABFLOW_PILOT_MODE: ""
           # The billing run also checks the site-wide AI ceiling holds.
           LABFLOW_AI_DAILY_LIMIT: "0"
-          PAYPAL_API_BASE: http://127.0.0.1:4558
-          PAYPAL_CLIENT_ID: fake
-          PAYPAL_CLIENT_SECRET: fake
-          PAYPAL_WEBHOOK_ID: WH-FAKE
-          PAYPAL_PLAN_LAB_MONTHLY: P-LABM
-          PAYPAL_PLAN_LAB_YEARLY: P-LABY
-          PAYPAL_PLAN_GROUP_MONTHLY: P-GRPM
-          PAYPAL_PLAN_GROUP_YEARLY: P-GRPY
-          PAYPAL_PLAN_DEPARTMENT_MONTHLY: P-DEPM
-          PAYPAL_PLAN_DEPARTMENT_YEARLY: P-DEPY
+          STRIPE_SECRET_KEY: sk_test_fake
+          STRIPE_API_BASE: http://127.0.0.1:4558
+          STRIPE_WEBHOOK_SECRET: whsec_e2e_0123456789
+          STRIPE_PRICE_LAB_MONTHLY: price_LABM
+          STRIPE_PRICE_LAB_YEARLY: price_LABY
+          STRIPE_PRICE_GROUP_MONTHLY: price_GRPM
+          STRIPE_PRICE_GROUP_YEARLY: price_GRPY
+          STRIPE_PRICE_DEPARTMENT_MONTHLY: price_DEPM
+          STRIPE_PRICE_DEPARTMENT_YEARLY: price_DEPY
         run: |
           # Next 16 renames its process to "next-server (v…)", so match both.
           pkill -f "next-server|node server.js" || true

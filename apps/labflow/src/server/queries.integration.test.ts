@@ -1049,12 +1049,12 @@ suite('billing notices are sent once', () => {
       plan: 'lab',
       status: 'active',
       currentPeriodEnd: new Date(Date.now() + 30 * 86_400_000),
-      paypalSubscriptionId: 'I-TESTSUB0001',
+      stripeSubscriptionId: 'sub_TESTSUB0001',
       billingInterval: 'month',
     });
-    expect(await ctx.q.claimBillingNotice(ctx.wsA.id, 'I-TESTSUB0001:active')).toBe(true);
-    expect(await ctx.q.claimBillingNotice(ctx.wsA.id, 'I-TESTSUB0001:active')).toBe(false);
-    expect(await ctx.q.claimBillingNotice(ctx.wsA.id, 'I-TESTSUB0001:canceled')).toBe(true);
+    expect(await ctx.q.claimBillingNotice(ctx.wsA.id, 'sub_TESTSUB0001:active')).toBe(true);
+    expect(await ctx.q.claimBillingNotice(ctx.wsA.id, 'sub_TESTSUB0001:active')).toBe(false);
+    expect(await ctx.q.claimBillingNotice(ctx.wsA.id, 'sub_TESTSUB0001:canceled')).toBe(true);
     expect((await ctx.q.billingContacts(ctx.wsA.id)).map((c) => c.email)).toEqual([ctx.sessionA.userEmail]);
   });
 
@@ -1065,7 +1065,7 @@ suite('billing notices are sent once', () => {
       plan: 'group',
       status: 'active',
       currentPeriodEnd: soon,
-      paypalSubscriptionId: 'I-TESTSUB0002',
+      stripeSubscriptionId: 'sub_TESTSUB0002',
       billingInterval: 'year',
     });
     const first = (await ctx.q.claimDueRenewalReminders()).map((r) => r.workspaceId);

@@ -1,6 +1,55 @@
 # Putting Labquill on the internet
 
-## The short way: one account, two answers, about 10 minutes
+Two ways, both tested: **Vercel** (free for a non-commercial pilot) or
+**Render** (about $15 a month, one always-on server). Payments are Stripe on
+either; BILLING.md has those steps.
+
+## Vercel, with Neon for the database (free for a pilot)
+
+1. **Database: Neon.** At neon.com make a project (region US East, near
+   Vercel's default). Copy the **pooled** connection string (the host has
+   `-pooler` in it). That is `DATABASE_URL`.
+2. **Claude key** at console.anthropic.com, with a monthly spend limit there.
+3. **Vercel**: vercel.com → Add New → Project → import this repository. Set
+   **Root Directory** to `apps/labflow`. Vercel finds `vercel.json`, which
+   builds with `npm run vercel-build` (database migrations, then the build) and
+   schedules the daily job.
+4. **Environment Variables** (Project → Settings), for Production:
+
+   ```
+   DATABASE_URL            the Neon pooled string
+   LABFLOW_ENCRYPTION_KEY  run `openssl rand -base64 32` once and keep it
+   CRON_SECRET             run `openssl rand -hex 24`; Vercel Cron sends it
+   ANTHROPIC_API_KEY       your Claude key
+   LABFLOW_OWNER_EMAIL     your own address
+   LABFLOW_PILOT_MODE      1
+   ```
+
+   The site's address is read from Vercel itself; set `NEXT_PUBLIC_APP_URL`
+   only once you add your own domain.
+5. **Deploy.** Open the address Vercel gives you, sign up with your own email,
+   then Settings → Test the AI connection.
+
+What is different on Vercel, and already handled:
+
+- **Uploads are stored in the database** (`LABFLOW_FILE_STORAGE` defaults to
+  `database` there; Vercel has no disk that survives a deploy). Neon's free
+  plan holds 0.5 GB in total, so files stop at 300 MB by default
+  (`LABFLOW_DB_STORAGE_MB`) and the records keep working.
+- **One file is at most 4 MB**, because Vercel refuses request bodies over
+  4.5 MB. Setting `VERCEL_SUPPORT_LARGE_REQUEST_BODY=1` (Vercel's beta) raises
+  it to 19 MB. Bigger raw data stays where it is and is linked instead.
+- **Rate limits live in the database** (table `rate_limits`), because Vercel
+  runs many copies of the app at once and counters in memory would give each
+  copy its own allowance. Password guessing stays limited however many run.
+- **Scheduled jobs run once a day** (`vercel.json`): notification emails that
+  nobody prompted and yearly renewal reminders. Notification emails also go
+  out after ordinary use of the app.
+- **Hobby is for non-commercial use.** Vercel's terms limit the free plan to
+  personal or non-commercial projects. Run the free pilot there; before any lab
+  pays, move to Vercel Pro (about $20 a month) or to Render below.
+
+## Render: one account, two answers, about 10 minutes
 
 1. Make a Claude API key at console.anthropic.com, and set a monthly spend
    limit there (for example $20).
@@ -20,7 +69,7 @@ spend limit). Check Render's pricing page for current figures.
 
 What this leaves out, on purpose, until you want it: email (invitations still
 work, by a link you pass on; password reset needs email), Google sign-in,
-your own domain and PayPal. Each is a few values added under the service's
+your own domain and Stripe. Each is a few values added under the service's
 **Environment** tab later; the sections below say which.
 
 
@@ -35,20 +84,6 @@ Labquill needs three things from wherever it runs:
 3. A disk that survives a redeploy, for uploaded files.
 
 Anything providing those works. The rest of this page picks one and walks it.
-
-## Do not use Vercel for this
-
-Vercel is the obvious choice for a Next.js app and it is the wrong one here,
-for two reasons that will not show up until a customer hits them.
-
-- Its serverless functions cap a request body at about 4.5 MB. Labquill accepts
-  25 MB files and 250 MB videos. Every meaningful upload would fail.
-- There is no persistent disk. Uploaded files would disappear on the next
-  deploy.
-
-Both are fixable, by moving uploads to object storage such as Cloudflare R2 or
-Amazon S3. That is a real piece of work and it is not needed yet. Pick a host
-with a disk and revisit it when one server stops being enough.
 
 ## Render, which has both
 
@@ -94,7 +129,7 @@ DATABASE_URL        the Neon connection string from step 1
 NEXT_PUBLIC_APP_URL https://your-service.onrender.com
 ```
 
-Add the PayPal values from BILLING.md once you have them, and the optional keys
+Add the Stripe values from BILLING.md once you have them, and the optional keys
 for AI, email and Google sign-in when you want those features. Each feature
 says plainly when its own key is missing rather than pretending to work.
 
@@ -213,19 +248,18 @@ Two things to know:
   to whatever they are actually entitled to, which for a pilot lab is the free
   plan. Nothing is deleted, and everything stays readable.
 
-## Point PayPal at the real address
+## Point Stripe at the real address
 
-Once the site has a public URL, run `npm run paypal:setup -- --create --webhook
-https://your-domain.com/api/paypal/webhook` (BILLING.md step 3), or add the
-webhook by hand in developer.paypal.com → your app → Webhooks with the events
-BILLING.md lists. Put its id in `PAYPAL_WEBHOOK_ID` and redeploy.
+Once the site has a public URL, run `npm run stripe:setup -- --webhook
+https://your-domain.com/api/stripe/webhook` (BILLING.md step 3). Put the values
+it prints into the host's environment settings and redeploy.
 
 ## Check it before you tell anyone about it
 
 Open `/billing` on the deployed site. If anything about payments is missing it
 says so there, and it names the variable rather than making you guess.
 
-Then take one sandbox payment, following step 5 of BILLING.md, on the deployed
+Then take one test-mode payment (card 4242 4242 4242 4242), following step 5 of BILLING.md, on the deployed
 URL rather than localhost. Only after that has worked end to end should live
 keys go anywhere near it.
 
@@ -234,7 +268,7 @@ keys go anywhere near it.
 - **Uploads are on one disk.** Fine for one server. It becomes the thing to fix
   when you want two servers, or want backups independent of the host.
 - **A custom domain.** Both hosts do this in a few clicks and issue the
-  certificate for you. Update `NEXT_PUBLIC_APP_URL` and the PayPal webhook URL
+  certificate for you. Update `NEXT_PUBLIC_APP_URL` and the Stripe webhook URL
   when you do, or payment redirects will point at the old address.
 - **Database backups.** Neon's free plan keeps a short restore window; its paid
   plans and Render's both keep real backups. Confirm yours before a lab trusts

@@ -194,7 +194,7 @@ export default async function PricingPage() {
               },
               {
                 q: 'Can we pay by invoice or purchase order?',
-                a: 'Plans are paid through PayPal, monthly or yearly; your card details go to PayPal, never to us. If your department needs to pay an invoice or a purchase order instead, write to us before subscribing and we will arrange it.',
+                a: 'Plans are paid by card through Stripe, monthly or yearly; your card details go to Stripe, never to us. If your department needs to pay an invoice or a purchase order instead, write to us before subscribing and we will arrange it.',
               },
               {
                 q: 'Is our research data used to train models?',

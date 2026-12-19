@@ -134,6 +134,8 @@ export function ephemeralUploads(): boolean {
 export function fileStorage(): 'database' | 'disk' {
   const chosen = process.env.LABFLOW_FILE_STORAGE;
   if (chosen === 'database' || chosen === 'disk') return chosen;
+  // Vercel has no disk that survives a deploy, so files live in Postgres there.
+  if (process.env.VERCEL) return 'database';
   return process.env.LABFLOW_EPHEMERAL_UPLOADS === '1' ? 'database' : 'disk';
 }
 

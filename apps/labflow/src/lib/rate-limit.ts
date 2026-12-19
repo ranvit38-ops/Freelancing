@@ -1,12 +1,8 @@
 /**
- * Minimal in-memory rate limiter, guarding the credential endpoints.
- *
- * HONEST LIMITATION: per-process and reset on redeploy. On a multi-instance or
- * serverless deployment each instance keeps its own counters, so this stops
- * casual credential stuffing, not a distributed attack.
- *
- * SETUP REQUIRED (for production): swap the store for Upstash Redis or similar.
- * Call sites only use `rateLimit()`, so only this file changes.
+ * The in-memory rate limiter, for one long-running server. Call sites use
+ * `rateLimit` from server/limits, which uses this on such a server and a
+ * Postgres table on Vercel, where many short-lived copies of the app would
+ * each keep their own counters.
  */
 type Bucket = { count: number; resetAt: number };
 
@@ -49,6 +45,12 @@ export function rateLimit(
  * sent. Limits that guard something valuable must not rest on the IP alone.
  */
 export function clientIp(headers: Headers): string {
+  // On Vercel its edge sets this to the address it saw; a client cannot. Only
+  // trusted there: anywhere else a client could send the header itself.
+  if (process.env.VERCEL) {
+    const vercel = headers.get('x-vercel-forwarded-for')?.split(',')[0]?.trim();
+    if (vercel) return vercel;
+  }
   const edge = headers.get('cf-connecting-ip')?.trim();
   if (edge) return edge;
   const forwarded = headers.get('x-forwarded-for');
@@ -72,4 +74,19 @@ export function headerSafeFilename(name: string): string {
     .replace(/[\u0000-\u001f\u007f"\\]/g, '')
     .trim();
   return cleaned.slice(0, 200) || 'download';
+}
+
+/**
+ * A response body sent as a stream in 1 MB pieces. Vercel refuses buffered
+ * function responses over 4.5 MB but not streamed ones, so exports and
+ * downloads go through this.
+ */
+export function streamBody(bytes: Uint8Array): ReadableStream<Uint8Array> {
+  let at = 0;
+  return new ReadableStream({
+    pull(controller) {
+      if (at >= bytes.byteLength) return controller.close();
+      controller.enqueue(bytes.subarray(at, (at += 1 << 20)));
+    },
+  });
 }

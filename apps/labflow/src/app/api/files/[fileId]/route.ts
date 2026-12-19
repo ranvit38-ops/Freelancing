@@ -3,7 +3,7 @@ import { getSession } from '@/server/auth';
 import { NotFoundInWorkspaceError } from '@/server/authz';
 import { getFileForDownload } from '@/server/queries';
 import { FileGoneError, getFile } from '@/server/storage';
-import { headerSafeFilename } from '@/lib/rate-limit';
+import { headerSafeFilename, streamBody } from '@/lib/rate-limit';
 import { contentTypeFor } from '@/lib/file-check';
 
 export const runtime = 'nodejs';
@@ -56,7 +56,7 @@ export async function GET(request: Request, props: { params: Promise<{ fileId: s
     // From the extension, which uploads are checked against, rather than the
     // type stored with older files, which came from the uploader's browser.
     const type = contentTypeFor(file.filename);
-    return new NextResponse(new Uint8Array(body), {
+    return new NextResponse(streamBody(new Uint8Array(body)), {
       headers: {
         'Content-Type': type,
         'Content-Length': String(file.byteSize),

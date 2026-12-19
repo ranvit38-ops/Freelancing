@@ -187,7 +187,18 @@ export function isVideo(filename: string): boolean {
  * ordinary cap there.
  */
 export function maxBytesFor(filename: string): number {
+  if (process.env.VERCEL) return vercelBodyCap();
   return isVideo(filename) && fileStorage() === 'disk' ? MAX_VIDEO_BYTES : MAX_UPLOAD_BYTES;
+}
+
+/**
+ * On Vercel a request body may be at most 4.5 MB (20 MB with
+ * VERCEL_SUPPORT_LARGE_REQUEST_BODY=1, in beta), so a bigger upload never
+ * reaches the app. Saying so plainly beats a failed upload with no reason.
+ * A little under each, for the rest of the form.
+ */
+export function vercelBodyCap(): number {
+  return process.env.VERCEL_SUPPORT_LARGE_REQUEST_BODY === '1' ? 19 * 1024 * 1024 : 4 * 1024 * 1024;
 }
 
 const ALLOWED_EXTENSIONS = new Set([

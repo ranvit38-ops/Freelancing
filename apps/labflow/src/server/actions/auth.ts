@@ -20,7 +20,8 @@ import { removeWorkspaceFiles } from '../storage';
 import { joinedLabEmail, sendConfirmation, welcomeEmail } from '../account-emails';
 import { MailNotConfiguredError, absoluteUrl, mailConfigured, publicBaseUrl, sendEmail } from '../mailer';
 import { headers } from 'next/headers';
-import { clientIp, rateLimit } from '@/lib/rate-limit';
+import { clientIp } from '@/lib/rate-limit';
+import { rateLimit } from '@/server/limits';
 import { fieldErrorsFrom, formObject, type ActionState } from './types';
 
 /**
@@ -58,14 +59,14 @@ async function throttle(
 ): Promise<ActionState | null> {
   const ip = clientIp(await headers());
   const hour = 3_600_000;
-  const checks = [
+  const checks = (await Promise.all([
     account ? rateLimit(`${bucket}:acct:${account}`, { limit: perAccount, windowMs: 60_000 }) : null,
     account && perAccountHourly
       ? rateLimit(`${bucket}:acct-hour:${account}`, { limit: perAccountHourly, windowMs: hour })
       : null,
     rateLimit(`${bucket}:ip:${ip}`, { limit: perIp, windowMs: 60_000 }),
     serverHourly ? rateLimit(`${bucket}:all`, { limit: serverHourly, windowMs: hour }) : null,
-  ].filter(Boolean);
+  ])).filter(Boolean);
 
   const blocked = checks.find((c) => !c!.ok);
   if (!blocked) return null;

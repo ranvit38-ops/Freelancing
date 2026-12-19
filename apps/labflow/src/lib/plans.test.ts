@@ -41,7 +41,7 @@ describe('canWrite', () => {
     expect(usable({ ...base, status: 'past_due' }, NOW)).toBe(true);
   });
 
-  it('stops the plan when a month is never paid for, after a few days for PayPal to retry', async () => {
+  it('stops the plan when a month is never paid for, after a few days for Stripe to retry', async () => {
     const { PAYMENT_GRACE_DAYS, canWrite } = await import('./plans');
     const due = '2026-04-29T00:00:00Z'; // the month ended two days ago
     expect(PAYMENT_GRACE_DAYS).toBe(3);
@@ -216,7 +216,7 @@ describe('RENEWAL_TERMS', () => {
   it('says it renews, and both ways to cancel', () => {
     expect(RENEWAL_TERMS).toMatch(/renew automatically/);
     expect(RENEWAL_TERMS).toMatch(/Cancel plan/);
-    expect(RENEWAL_TERMS).toMatch(/Automatic payments/);
+    expect(RENEWAL_TERMS).toMatch(/Manage billing/);
   });
 });
 

@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { markdownToDocx } from '@/lib/docx';
-import { rateLimit } from '@/lib/rate-limit';
+import { rateLimit } from '@/server/limits';
 import { getSession } from '@/server/auth';
 import { emailToLab } from '@/server/doc-mail';
 import { readDocument } from '@/server/documents';
@@ -13,7 +13,7 @@ export async function POST(request: Request, props: { params: Promise<{ fileId: 
   const params = await props.params;
   const session = await getSession();
   if (!session) return NextResponse.json({ error: 'Sign in again.' }, { status: 401 });
-  const limit = rateLimit(`doc-email:${session.userId}`, { limit: 10, windowMs: 10 * 60_000 });
+  const limit = await rateLimit(`doc-email:${session.userId}`, { limit: 10, windowMs: 10 * 60_000 });
   if (!limit.ok) return NextResponse.json({ error: `Try again in ${limit.retryAfterSec} seconds.` }, { status: 429 });
 
   const body = (await request.json().catch(() => ({}))) as { to?: unknown; note?: unknown };
