@@ -22,7 +22,7 @@ import {
 } from '@/server/google';
 import {
   acceptInvite,
-  applySubscriptionEvent,
+  compOwnerWorkspace,
   findInviteByToken,
   findWorkspaceByJoinCode,
   startTrial,
@@ -172,25 +172,8 @@ export async function GET(request: Request) {
   // the account with a password before Google was ever configured, and that
   // account would otherwise never be recognised.
   if (isOwnerEmail(email)) {
-    // Oldest membership first, which is the same workspace getSession will
-    // land them in.
-    const [home] = await db
-      .select({ workspaceId: workspaceMembers.workspaceId })
-      .from(workspaceMembers)
-      .where(eq(workspaceMembers.userId, userId))
-      .orderBy(workspaceMembers.createdAt)
-      .limit(1);
-    if (home) {
-      await applySubscriptionEvent({
-        workspaceId: home.workspaceId,
-        plan: 'department',
-        status: 'active',
-        currentPeriodEnd: null,
-        stripeSubscriptionId: null,
-        billingInterval: null,
-      });
-      console.info(`[labquill] owner account signed in, workspace comped: ${email}`);
-    }
+    await compOwnerWorkspace(userId);
+    console.info(`[labquill] owner account signed in, workspace comped: ${email}`);
   }
 
   await createSession(userId);

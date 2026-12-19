@@ -3,7 +3,7 @@ import { cookies } from 'next/headers';
 import { createHash, randomBytes } from 'node:crypto';
 import { and, eq, gt, isNull } from 'drizzle-orm';
 import { db } from '@/db';
-import { sessions, users, workspaceMembers, workspaces } from '@/db/schema';
+import { passwordResetTokens, sessions, users, workspaceMembers, workspaces } from '@/db/schema';
 import { env } from '@/lib/env';
 
 const SESSION_DAYS = 30;
@@ -171,3 +171,25 @@ export async function claimWithVerifiedEmail(userId: string): Promise<boolean> {
   });
 }
 
+
+/**
+ * The address a live reset link belongs to, so the new-password form can name
+ * the account and a password manager updates the right saved login. Only the
+ * holder of the emailed link can ask, so it reveals nothing new.
+ */
+export async function resetLinkEmail(token: string): Promise<string | null> {
+  if (!token) return null;
+  const rows = await db
+    .select({ email: users.email })
+    .from(passwordResetTokens)
+    .innerJoin(users, eq(users.id, passwordResetTokens.userId))
+    .where(
+      and(
+        eq(passwordResetTokens.tokenHash, hashToken(token)),
+        gt(passwordResetTokens.expiresAt, new Date()),
+        isNull(passwordResetTokens.usedAt),
+      ),
+    )
+    .limit(1);
+  return rows[0]?.email ?? null;
+}

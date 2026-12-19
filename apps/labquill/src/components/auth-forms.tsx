@@ -18,8 +18,33 @@ import { noState } from '@/server/actions/types';
 const loginWithSave = withPasswordSave(loginAction);
 const signupWithSave = withPasswordSave(signupAction);
 
+/**
+ * React empties a form after every submit, failed ones included, so a wrong
+ * password used to wipe the email too and the retry went out blank. This puts
+ * back what was typed once the answer arrives. Passwords are never kept.
+ */
+function useKeepTyped(state: unknown) {
+  const form = useRef<HTMLFormElement>(null);
+  const typed = useRef<[string, string | boolean][]>([]);
+  useEffect(() => {
+    for (const [name, value] of typed.current) {
+      const el = form.current?.elements.namedItem(name);
+      if (!(el instanceof HTMLInputElement)) continue;
+      if (el.type === 'checkbox') el.checked = value as boolean;
+      else if (!el.value) el.value = value as string;
+    }
+  }, [state]);
+  const remember = () => {
+    typed.current = [...(form.current?.querySelectorAll('input') ?? [])]
+      .filter((i) => i.name && i.type !== 'password' && i.type !== 'hidden')
+      .map((i) => [i.name, i.type === 'checkbox' ? i.checked : i.value]);
+  };
+  return { formRef: form, remember };
+}
+
 export function LoginForm({ inviteToken, joinCode, next }: { inviteToken?: string; joinCode?: string; next?: string }) {
   const [state, action] = useActionState(loginWithSave, noState);
+  const { formRef, remember: rememberTyped } = useKeepTyped(state);
   const last = useLastSignIn();
   const email = useRef<HTMLInputElement>(null);
   const password = useRef<HTMLInputElement>(null);
@@ -31,7 +56,15 @@ export function LoginForm({ inviteToken, joinCode, next }: { inviteToken?: strin
     password.current?.focus();
   }, [last]);
   return (
-    <form action={action} onSubmit={() => markPasswordSignIn(email.current?.value ?? '')} className="space-y-4">
+    <form
+      ref={formRef}
+      action={action}
+      onSubmit={() => {
+        rememberTyped();
+        markPasswordSignIn(email.current?.value ?? '');
+      }}
+      className="space-y-4"
+    >
       <SavePasswordFlag />
       {next ? <input type="hidden" name="next" value={next} /> : null}
       {inviteToken ? <input type="hidden" name="inviteToken" value={inviteToken} /> : null}
@@ -65,11 +98,20 @@ export function SignupForm({
   joinCode?: string;
 }) {
   const [state, action] = useActionState(signupWithSave, noState);
+  const { formRef, remember: rememberTyped } = useKeepTyped(state);
   // Either one means they are joining a lab that already exists, so the form
   // must not ask them to name one.
   const joining = Boolean(inviteToken || joinCode);
   return (
-    <form action={action} onSubmit={(e) => markPasswordSignIn((e.currentTarget.elements.namedItem('email') as HTMLInputElement).value)} className="space-y-4">
+    <form
+      ref={formRef}
+      action={action}
+      onSubmit={(e) => {
+        rememberTyped();
+        markPasswordSignIn((e.currentTarget.elements.namedItem('email') as HTMLInputElement).value);
+      }}
+      className="space-y-4"
+    >
       <SavePasswordFlag />
       {inviteToken ? <input type="hidden" name="inviteToken" value={inviteToken} /> : null}
       {joinCode ? <input type="hidden" name="joinCode" value={joinCode} /> : null}
@@ -178,7 +220,7 @@ export function ForgotPasswordForm() {
   );
 }
 
-export function ResetPasswordForm({ token }: { token: string }) {
+export function ResetPasswordForm({ token, email = null }: { token: string; email?: string | null }) {
   const [state, action] = useActionState(resetPasswordAction, noState);
   if (state.ok) {
     return (
@@ -195,6 +237,22 @@ export function ResetPasswordForm({ token }: { token: string }) {
   return (
     <form action={action} className="space-y-4">
       <input type="hidden" name="token" value={token} />
+      {/* Read-only, not hidden: password managers only pair a new password
+          with an account they can see a username for. */}
+      {email ? (
+        <p className="text-sm text-muted">
+          For{' '}
+          <input
+            readOnly
+            name="username"
+            autoComplete="username"
+            value={email}
+            aria-label="Account"
+            className="w-auto border-0 bg-transparent p-0 font-medium text-fg"
+            size={email.length}
+          />
+        </p>
+      ) : null}
       <FormError>{state.error}</FormError>
       <Field
         label="New password"

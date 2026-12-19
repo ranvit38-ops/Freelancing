@@ -14,9 +14,10 @@ import { joinByCode, joinRefusalMessage } from '../join';
 import { TRIAL_DAYS } from '@/lib/plans';
 import { isDisposableEmail } from '@/lib/trial-eligibility';
 import { seedExampleProject } from '../example-project';
-import { acceptInvite, findInviteByToken, findWorkspaceByJoinCode, startTrial } from '../queries';
+import { acceptInvite, compOwnerWorkspace, findInviteByToken, findWorkspaceByJoinCode, startTrial } from '../queries';
 import { createSession, destroySession, getSession, markEmailVerified, selectWorkspace } from '../auth';
 import { removeWorkspaceFiles } from '../storage';
+import { googleConfigured, isOwnerEmail } from '../google';
 import { joinedLabEmail, sendConfirmation, welcomeEmail } from '../account-emails';
 import { MailNotConfiguredError, absoluteUrl, mailConfigured, publicBaseUrl, sendEmail } from '../mailer';
 import { headers } from 'next/headers';
@@ -220,7 +221,7 @@ export async function loginAction(_prev: ActionState, formData: FormData): Promi
 
   const email = normaliseEmail(parsed.data.email);
   const rows = await db
-    .select({ id: users.id, name: users.name, passwordHash: users.passwordHash })
+    .select({ id: users.id, name: users.name, passwordHash: users.passwordHash, emailVerifiedAt: users.emailVerifiedAt })
     .from(users)
     .where(eq(users.email, email))
     .limit(1);
@@ -232,8 +233,13 @@ export async function loginAction(_prev: ActionState, formData: FormData): Promi
   // The same words for every failure, so they reveal nothing about which
   // addresses have accounts, but they name the two ways back in.
   if (!user || !ok) {
-    return { error: 'Email or password is incorrect. If you usually continue with Google, do that, or reset your password.' };
+    return {
+      error: googleConfigured()
+        ? 'Email or password is incorrect. If you usually continue with Google, do that, or reset your password.'
+        : 'Email or password is incorrect. If you have forgotten it, reset your password.',
+    };
   }
+  if (user.emailVerifiedAt && isOwnerEmail(email)) await compOwnerWorkspace(user.id);
 
   const membership = await db
     .select({ workspaceId: workspaceMembers.workspaceId })
@@ -459,6 +465,8 @@ export async function resetPasswordAction(
     await tx.update(passwordResetTokens).set({ usedAt: new Date() }).where(eq(passwordResetTokens.id, reset.id));
     await tx.delete(sessions).where(eq(sessions.userId, reset.userId));
   });
+  const [owner] = await db.select({ email: users.email }).from(users).where(eq(users.id, reset.userId)).limit(1);
+  if (owner && isOwnerEmail(owner.email)) await compOwnerWorkspace(reset.userId);
 
   return { ok: true, message: 'Password updated. You can log in now.' };
 }

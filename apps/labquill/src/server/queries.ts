@@ -3392,6 +3392,31 @@ export async function startTrial(
 }
 
 /**
+ * The deployment owner is comped rather than trialled, on their first (oldest)
+ * lab, the one getSession lands them in. Called only once the address is
+ * proven (Google sign-in, a finished password reset, or a later password
+ * sign-in of a verified account), because anyone can type it into sign-up.
+ * Keyed on the user, not a session: it runs while signing in.
+ */
+export async function compOwnerWorkspace(userId: string): Promise<void> {
+  const [home] = await db
+    .select({ workspaceId: workspaceMembers.workspaceId })
+    .from(workspaceMembers)
+    .where(eq(workspaceMembers.userId, userId))
+    .orderBy(workspaceMembers.createdAt)
+    .limit(1);
+  if (!home) return;
+  await applySubscriptionEvent({
+    workspaceId: home.workspaceId,
+    plan: 'department',
+    status: 'active',
+    currentPeriodEnd: null,
+    stripeSubscriptionId: null,
+    billingInterval: null,
+  });
+}
+
+/**
  * Applied from Stripe's webhook and return redirect, so it is keyed on the
  * workspace rather than a session: there is no user in a webhook request.
  */

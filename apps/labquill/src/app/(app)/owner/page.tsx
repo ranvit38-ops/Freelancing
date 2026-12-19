@@ -32,7 +32,7 @@ function WhyNotOwner({ email, verified }: { email: string; verified: boolean }) 
     : owner.toLowerCase() !== email.toLowerCase()
       ? `You are signed in as ${email}, and the owner address is ${owner}. Sign out and sign in as ${owner}.`
       : !verified
-        ? 'This is the owner address, but it has not been proven yours yet. Sign out, then press "Continue with Google" with that Gmail account (or reset the password from the email link).'
+        ? 'This is the owner address, but it has not been proven yours yet. Sign out, press "Forgot password" on the login page, and follow the link emailed to that address once.'
         : '';
   return (
     <>
