@@ -49,23 +49,23 @@ What is different on Vercel, and already handled:
   personal or non-commercial projects. Run the free pilot there; before any lab
   pays, move to Vercel Pro (about $20 a month) or to Render below.
 
-## Render: one account, two answers, about 10 minutes
+## Render: the most cost-effective paid setup, about 15 minutes
 
-1. Make a Claude API key at console.anthropic.com, and set a monthly spend
-   limit there (for example $20).
-2. Make a Render account (a parent or guardian's, if a card is needed).
-3. Render dashboard → **New → Blueprint** → pick this repository and the
-   branch `claude/keen-ritchie-708xat`.
-4. Render asks for two things: paste the Claude key, and type your own email.
-5. Press **Apply**. Render creates the database, the disk, the secret keys
-   and the site, and builds it. The address it shows (something like
-   `https://labvia.onrender.com`) is the site.
-6. Sign up there with your own email, then open **Settings → Test the AI
-   connection**.
+1. **Neon** (neon.tech, free): new project, region **AWS US West 2 (Oregon)**.
+   Copy the connection string.
+2. **Claude key** at console.anthropic.com: add $5-10 of credit and set a
+   monthly spend limit of the same amount.
+3. **Render** account (a parent or guardian's if a card is needed).
+4. Render dashboard → **New → Blueprint** → this repository, branch
+   `claude/keen-ritchie-708xat`.
+5. Render asks for: the Neon string, the Claude key, the owner email,
+   the contact email and the legal name. Press **Apply**.
+6. The address it shows (`https://labquill.onrender.com` or similar) is the
+   site. Database tables are created on every start; nothing to run.
 
-Cost: about $7 for the site, about $6 for the database and $2.50 for the
-disk, a month, plus what the AI uses (capped by the daily limit and your
-spend limit). Check Render's pricing page for current figures.
+Cost: about $7 for the site and $1.25 for the 5 GB disk a month, the
+database free on Neon, plus what the AI uses (capped by the daily limit and
+your spend limit). Check Render's pricing page for current figures.
 
 What this leaves out, on purpose, until you want it: email (invitations still
 work, by a link you pass on; password reset needs email), Google sign-in,

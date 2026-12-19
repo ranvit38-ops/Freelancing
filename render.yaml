@@ -1,4 +1,4 @@
-# Labvia as a free pilot, in one Render Blueprint.
+# Labquill in one Render Blueprint: the most cost-effective paid setup.
 #
 #   Render dashboard → New → Blueprint → pick this repository.
 #
@@ -12,10 +12,15 @@
 # root directory, the disk mount path and UPLOAD_DIR, and all three are fixed
 # here.
 #
-# Render asks for only two things when you create the Blueprint: your Claude
-# API key and your own email address. It makes the database, the secret keys
-# and the site address itself. Nothing secret is written in this file, which
-# is why it is safe to commit.
+# Render asks for a few values when you create the Blueprint: the Neon
+# database URL, your Claude API key, your email and legal name. It makes the
+# secret keys and the site address itself. Nothing secret or personal is
+# written in this file, which is why it is safe to commit to a public repo.
+#
+# Cost: Render Starter (~$7/mo) + a 5 GB disk (~$1.25/mo). The database is
+# Neon's free plan instead of Render Postgres (~$6/mo): pick AWS US West 2
+# (Oregon) there so it sits next to this server. Uploads go on the disk, so
+# they do not eat Neon's 512 MB. Grow the disk later; it cannot shrink.
 #
 # Everything optional (email, Google sign-in, Stripe, your legal name) is added
 # later under the service's Environment tab, when you want it. DEPLOY.md lists
@@ -27,7 +32,7 @@
 
 services:
   - type: web
-    name: labvia
+    name: labquill
     runtime: docker
     # Not "free". A free web service sleeps after 15 minutes and the next
     # visitor waits up to a minute at a blank page. During a lab pilot that is
@@ -43,7 +48,7 @@ services:
     disk:
       name: uploads
       mountPath: /data/uploads
-      sizeGB: 10
+      sizeGB: 5
     envVars:
       # The pilot: every workspace on the top plan, free, no expiry, and the
       # billing page replaced by the four questions.
@@ -52,11 +57,9 @@ services:
       # Must match the disk mount path above.
       - key: UPLOAD_DIR
         value: /data/uploads
-      # The database below, wired in by Render. No second account needed.
+      # Neon's connection string (neon.tech, free plan, region Oregon).
       - key: DATABASE_URL
-        fromDatabase:
-          name: labquill-db
-          property: connectionString
+        sync: false
       # Made up once by Render. Never change them afterwards: the first locks
       # labs' own Claude keys, the second guards the notification email job.
       - key: LABQUILL_ENCRYPTION_KEY
@@ -71,6 +74,13 @@ services:
       # after one "Forgot password") opens the Owner page.
       - key: LABQUILL_OWNER_EMAIL
         sync: false
+      # Named on the Terms and Privacy pages as who runs the site.
+      - key: LABQUILL_LEGAL_NAME
+        sync: false
+      - key: LABQUILL_CONTACT_EMAIL
+        sync: false
+      - key: LABQUILL_GOVERNING_LAW
+        value: Texas
       # The most AI requests the whole site makes on your key in a day.
       - key: LABQUILL_AI_DAILY_LIMIT
         value: "400"
@@ -80,12 +90,3 @@ services:
         value: claude-opus-5-5
       # The site's address is read from RENDER_EXTERNAL_URL, which Render sets
       # itself. Set NEXT_PUBLIC_APP_URL only once you add your own domain.
-
-# The lab's records. Render's smallest paid Postgres (the default when no
-# plan is named), in the same region as the site. Its free
-# database expires after 30 days, which is no place for a lab's records.
-databases:
-  - name: labquill-db
-    region: oregon
-    databaseName: labquill
-    user: labquill
