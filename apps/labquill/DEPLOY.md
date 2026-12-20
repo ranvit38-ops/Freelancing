@@ -4,6 +4,66 @@ Two ways, both tested: **Vercel** (free for a non-commercial pilot) or
 **Render** (about $8.25 a month, one always-on server). Payments are Stripe on
 either; BILLING.md has those steps.
 
+## Free preview for mentors and testers ($0, about 25 minutes)
+
+Vercel's free plan + Neon's free database + Resend's free tier. Allowed on
+Vercel's free plan because nobody pays yet. Don't send testers a Codespace:
+it stops when idle and the link dies.
+
+1. **Neon** (neon.com): sign up, make a project named `labquill`, region US
+   East. Connect → copy the **pooled** string (`-pooler` in the host).
+2. **Two secrets**: in any terminal run `openssl rand -base64 32` and
+   `openssl rand -hex 24`. Keep both.
+3. **Resend** (resend.com): sign up **with your own email**. API Keys →
+   Create, Sending access → copy it (shown once).
+4. **Vercel** (vercel.com, sign up with GitHub): Add New → Project → import
+   this repository, branch `claude/keen-ritchie-708xat`, **Root Directory
+   `apps/labquill`**. Before Deploy, add these Environment Variables:
+
+   ```
+   DATABASE_URL             the Neon pooled string
+   LABQUILL_ENCRYPTION_KEY  the base64 secret
+   CRON_SECRET              the hex secret
+   LABQUILL_PILOT_MODE      1
+   LABQUILL_OWNER_EMAIL     your own email
+   LABQUILL_CONTACT_EMAIL   your own email
+   LABQUILL_LEGAL_NAME      your legal name (or your LLC)
+   LABQUILL_GOVERNING_LAW   your US state, e.g. Texas
+   RESEND_API_KEY           the Resend key
+   EMAIL_FROM               Labquill <onboarding@resend.dev>
+   ```
+
+5. **Deploy**, open the `*.vercel.app` link, sign up with the same email you
+   used for Resend, then Settings → Email → **Send a test email**.
+6. **Become the owner**: log out → Forgot password → click the emailed link.
+   `/owner` opens.
+7. **Click through everything yourself** (project, experiment, protocol,
+   upload, invite, chat, phone) before anyone else sees it.
+
+What testers should know, because the free setup has real limits:
+
+- **Emails only reach you.** Resend's free `onboarding@resend.dev` sender only
+  delivers to the address that owns the Resend account. Invitations still
+  show a link: copy it and send it yourself. If a tester forgets their
+  password, they ask you. Fix: a ~$10 domain verified in Resend (next section).
+- **AI shows "not configured"** until `ANTHROPIC_API_KEY` is set. $5 of
+  credit with a $5 spend limit at console.anthropic.com covers a pilot.
+- **Each lab starts empty** (the demo data is only in the Codespace) and
+  **files are 4 MB at most** on Vercel.
+
+After changing any variable: Deployments → ⋯ → **Redeploy**.
+
+### Later: emails that reach anyone (~$10 a year)
+
+1. Buy a domain at Cloudflare (Domain Registration → Register).
+2. Vercel → Settings → Domains → add it; copy the records Vercel shows into
+   Cloudflare DNS with the cloud icon grey (DNS only).
+3. Resend → Domains → Add → copy its records into Cloudflare (or Auto
+   configure) → Verify.
+4. In Vercel set `EMAIL_FROM="Labquill <hello@yourdomain.com>"` and
+   `NEXT_PUBLIC_APP_URL=https://yourdomain.com`, then Redeploy and send a
+   test email to an address that is not yours.
+
 ## Vercel, with Neon for the database (free for a pilot)
 
 1. **Database: Neon.** At neon.com make a project (region US East, near
