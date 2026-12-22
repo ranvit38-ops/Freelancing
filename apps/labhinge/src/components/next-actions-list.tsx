@@ -10,7 +10,7 @@ export function NextActionsList({
   actions,
   limit,
   emptyTitle = 'Nothing outstanding',
-  emptyDescription = 'Every finished experiment has its conclusion, data and next steps recorded.',
+  emptyDescription = 'Every finished experiment has its data, conditions and next steps recorded.',
 }: {
   actions: NextAction[];
   limit?: number;

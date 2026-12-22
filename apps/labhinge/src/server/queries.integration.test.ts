@@ -938,6 +938,34 @@ suite('activity log', () => {
     expect(await ctx.q.listActivity(ctx.sessionB)).toHaveLength(0);
     expect(await ctx.q.listActivity(ctx.sessionA, { actorId: ctx.sessionB.userId })).toHaveLength(0);
   });
+
+  it('edits a typed table, logs old and new values, and refuses stale, foreign and file-backed edits', async () => {
+    const projectId = await ctx.q.createProject(ctx.sessionB, { name: 'Tables', description: null, researchQuestion: null, status: 'active', tags: [] });
+    const experimentId = await ctx.q.createExperiment(ctx.sessionB, projectId, {
+      title: 'Typed table', objective: null, hypothesis: null, performedOn: null, status: 'in_progress',
+      protocolVersionId: null, protocolNotes: null, repeatsExperimentId: null,
+    });
+    const table = (temp: string) => ({
+      rows: [{ S: 'a', T: temp }],
+      columns: [{ name: 'S', isNumeric: false, stats: null }, { name: 'T', isNumeric: true, stats: null }],
+    });
+    const id = await ctx.q.createDataset(ctx.sessionB, experimentId, { name: 'Run', fileId: null, ...table('25') });
+    const version = String((await ctx.q.getDataset(ctx.sessionB, id)).dataset.updatedAt.getTime());
+    await ctx.db.update(ctx.schema.activity).set({ createdAt: ctx.sql`${ctx.schema.activity.createdAt} - interval '1 hour'` });
+
+    await expect(ctx.q.updateDataset(ctx.sessionA, id, { name: 'Run', version, ...table('99') })).rejects.toThrow();
+    expect(await ctx.q.updateDataset(ctx.sessionB, id, { name: 'Run', version, ...table('30') })).toBe(true);
+    // The second person opened the same version, so theirs must not overwrite.
+    expect(await ctx.q.updateDataset(ctx.sessionB, id, { name: 'Run', version, ...table('31') })).toBe(false);
+    const after = await ctx.q.getDataset(ctx.sessionB, id);
+    expect(after.dataset.rows).toEqual([{ S: 'a', T: '30' }]);
+    expect(after.columns.map((c) => c.name)).toEqual(['S', 'T']);
+    expect((await ctx.q.listActivity(ctx.sessionB))[0]!.detail).toBe('table “Run”: T row 1: 25 → 30');
+
+    const fileId = await ctx.q.recordFile(ctx.sessionB, { filename: 'raw.csv', contentType: 'text/csv', byteSize: 1, storageKey: 'raw' });
+    const fromFile = await ctx.q.createDataset(ctx.sessionB, experimentId, { name: 'Raw', fileId, ...table('25') });
+    await expect(ctx.q.updateDataset(ctx.sessionB, fromFile, { name: 'Raw', version, ...table('1') })).rejects.toThrow();
+  });
 });
 
 /**

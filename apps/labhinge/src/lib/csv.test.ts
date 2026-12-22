@@ -14,7 +14,10 @@ describe('csv', () => {
   it('neutralises anything a spreadsheet would run as a formula', () => {
     expect(csvCell('=HYPERLINK("http://evil","x")')).toBe('"\'=HYPERLINK(""http://evil"",""x"")"');
     expect(csvCell('+1+1')).toBe("'+1+1");
-    expect(csvCell('-2')).toBe("'-2");
+    expect(csvCell('-2+3')).toBe("'-2+3");
+    // A negative measurement stays a number.
+    expect(csvCell('-2')).toBe('-2');
+    expect(csvCell('-1.5e-3')).toBe('-1.5e-3');
     expect(csvCell('@SUM(A1)')).toBe("'@SUM(A1)");
   });
 

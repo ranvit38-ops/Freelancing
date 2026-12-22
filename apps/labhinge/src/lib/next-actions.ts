@@ -2,7 +2,7 @@
  * "What should I do next?" derived from the structured record.
  *
  * Deliberately not AI. These are mechanical observations about documentation
- * state, a run marked complete with no conclusion, a run left in progress for
+ * state, a run marked complete with no data, a run left in progress for
  * weeks, so the guidance is always available, always explainable, and never
  * makes a scientific claim. Wording stays about the *record*, never the work.
  */
@@ -28,9 +28,8 @@ export type ExperimentSignal = {
   projectName: string;
   performedOn: Date | string | null;
   updatedAt: Date | string;
-  hasConclusion: boolean;
   hasNextSteps: boolean;
-  hasObservations: boolean;
+  hasNotes: boolean;
   conditionCount: number;
   sampleCount: number;
   datasetCount: number;
@@ -77,17 +76,6 @@ export function buildNextActions(
     const context = e.projectName;
     const finished = e.status === 'completed' || e.status === 'repeated';
 
-    if (finished && !e.hasConclusion) {
-      actions.push({
-        id: `${e.id}:conclusion`,
-        severity: 'blocking',
-        title: `Record the conclusion for ${label}`,
-        detail: 'This run is marked finished but nothing says what you took from it.',
-        href,
-        context,
-      });
-    }
-
     if (finished && e.datasetCount === 0) {
       actions.push({
         id: `${e.id}:data`,
@@ -110,12 +98,12 @@ export function buildNextActions(
       });
     }
 
-    if (e.status === 'needs_investigation' && !e.hasObservations) {
+    if (e.status === 'needs_investigation' && !e.hasNotes) {
       actions.push({
         id: `${e.id}:observations`,
         severity: 'blocking',
         title: `Say what looked wrong in ${label}`,
-        detail: 'This run is flagged for investigation but records no observations.',
+        detail: 'This run is flagged for investigation but has no notes.',
         href,
         context,
       });

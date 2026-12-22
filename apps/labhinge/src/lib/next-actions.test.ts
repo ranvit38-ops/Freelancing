@@ -12,9 +12,8 @@ const complete: ExperimentSignal = {
   projectName: 'PFAS Removal Study',
   performedOn: '2026-03-01',
   updatedAt: '2026-03-02',
-  hasConclusion: true,
   hasNextSteps: true,
-  hasObservations: true,
+  hasNotes: true,
   conditionCount: 2,
   sampleCount: 2,
   datasetCount: 1,
@@ -27,15 +26,14 @@ describe('buildNextActions', () => {
     expect(buildNextActions([complete], [], NOW)).toEqual([]);
   });
 
-  it('treats a finished run with no conclusion as blocking', () => {
-    const rows = buildNextActions([{ ...complete, hasConclusion: false }], [], NOW);
-    expect(rows[0]?.severity).toBe('blocking');
-    expect(rows[0]?.title).toContain('EXP-004');
+  it('never asks for a conclusion: the form has no box for one', () => {
+    const rows = buildNextActions([{ ...complete, hasNextSteps: false, datasetCount: 0, conditionCount: 0 }], [], NOW);
+    expect(JSON.stringify(rows)).not.toMatch(/conclusion/i);
   });
 
-  it('flags a flagged run that records no observations', () => {
+  it('flags a flagged run that has no notes', () => {
     const rows = buildNextActions(
-      [{ ...complete, status: 'needs_investigation', hasObservations: false }],
+      [{ ...complete, status: 'needs_investigation', hasNotes: false }],
       [],
       NOW,
     );
@@ -68,15 +66,6 @@ describe('buildNextActions', () => {
     ).not.toContain('e1:overdue');
   });
 
-  it('does not ask an unfinished run for a conclusion', () => {
-    const rows = buildNextActions(
-      [{ ...complete, status: 'in_progress', hasConclusion: false, updatedAt: '2026-03-30' }],
-      [],
-      NOW,
-    );
-    expect(ids(rows)).not.toContain('e1:conclusion');
-  });
-
   it('mentions a protocol nothing references', () => {
     const rows = buildNextActions([], [{ id: 'pr1', name: 'PFAS Extraction', latestVersion: 2, experimentCount: 0 }], NOW);
     expect(rows[0]?.severity).toBe('idea');
@@ -85,7 +74,10 @@ describe('buildNextActions', () => {
 
   it('ranks blocking items above attention above ideas', () => {
     const rows = buildNextActions(
-      [{ ...complete, hasConclusion: false, hasNextSteps: false, datasetCount: 0 }],
+      [
+        { ...complete, hasNextSteps: false, datasetCount: 0 },
+        { ...complete, id: 'e2', status: 'needs_investigation', hasNotes: false },
+      ],
       [],
       NOW,
     );

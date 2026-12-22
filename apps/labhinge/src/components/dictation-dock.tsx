@@ -8,6 +8,8 @@ type Field = HTMLInputElement | HTMLTextAreaElement;
 
 /** Text you would say out loud: not passwords, emails, numbers or dates. */
 function dictatable(el: EventTarget | null): el is Field {
+  // Table cells: the button would sit on top of the table's own controls.
+  if (el instanceof HTMLElement && el.dataset.cell) return false;
   if (el instanceof HTMLTextAreaElement) return !el.readOnly && !el.disabled;
   if (el instanceof HTMLInputElement) return ['text', 'search', ''].includes(el.type) && !el.readOnly && !el.disabled;
   return false;

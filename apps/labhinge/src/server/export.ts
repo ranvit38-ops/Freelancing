@@ -56,6 +56,14 @@ export async function buildLabExport(s: SessionContext): Promise<{ zip: Buffer; 
       r.samples.map((sm) => sm.code).join(' '), x.restricted ? 'private' : 'lab',
     ]);
     for (const c of r.conditions) conditionRows.push([code, c.name, c.value, c.unit]);
+    for (const d of r.datasets) {
+      const { dataset, columns } = await q.getDataset(s, d.id);
+      const names = columns.map((c) => c.name);
+      zip.file(
+        `tables/${experimentCode(x.number)}-${safeName(d.name)}-${d.id.slice(0, 8)}.csv`,
+        toCsv(names, dataset.rows.map((row) => names.map((n) => row[n]))),
+      );
+    }
     for (const n of r.notes) noteRows.push([code, day(n.createdAt), n.authorName, n.body]);
   }
   zip.file(
@@ -137,7 +145,7 @@ export async function buildLabExport(s: SessionContext): Promise<{ zip: Buffer; 
       `${s.workspaceName}: everything recorded in Labhinge, exported ${new Date().toISOString().slice(0, 10)} by ${s.userName}.`,
       '',
       'The .csv files open in Excel, Google Sheets or Numbers. protocols/ holds every version of every method as text,',
-      'and files/ the uploaded files. Direct messages are not included. Private experiments are included only if the',
+      'tables/ every data table, and files/ the uploaded files. Direct messages are not included. Private experiments are included only if the',
       'person who exported this could see them, and are marked in the "visible to" column of experiments.csv.',
       'A cell that would otherwise start with = + - or @ begins with an apostrophe so no spreadsheet runs it as a formula.',
     ].join('\n'),

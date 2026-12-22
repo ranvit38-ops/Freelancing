@@ -543,7 +543,7 @@ export function ExperimentForm(props: ExperimentFormProps) {
           optional
           hint={props.mode === 'edit' ? 'Saved as a new dated note; earlier notes are kept.' : undefined}
         >
-          <Textarea id="notes" name="notes" className="min-h-[140px]" placeholder="What you saw, problems, anything that differed from last time…" />
+          <Textarea id="notes" name="notes" defaultValue={props.mode === 'create' ? initial.observations : undefined} className="min-h-[140px]" placeholder="What you saw, problems, anything that differed from last time…" />
         </Field>
         <Field
           label="Next steps"
@@ -555,31 +555,26 @@ export function ExperimentForm(props: ExperimentFormProps) {
         </Field>
       </SectionCard>
 
-      <details
-        className="rounded-xl border border-line bg-surface shadow-card"
-        open={Boolean(initial.summary || initial.conclusion || initial.observations)}
-      >
-        <summary className="cursor-pointer px-5 py-4 text-sm font-medium sm:px-6">
-          Results and conclusions <span className="font-normal text-muted">(optional)</span>
-        </summary>
-        <div className="space-y-4 border-t border-line px-5 py-4 sm:px-6">
-          <p className="text-xs text-muted">
-            Analysis usually happens in your own code or software. If you write it up, link the report under
-            Files and data instead of copying it here.
-          </p>
-          <Field label="Result summary" htmlFor="summary" optional>
-            <Textarea id="summary" name="summary" defaultValue={initial.summary} />
-          </Field>
+      {/* Analysis happens in people's own software, so the form no longer asks for results. Runs that have some keep them editable. */}
+      {props.mode === 'edit' && (initial.summary || initial.observations || initial.conclusion) ? (
+        <SectionCard title="Results written earlier">
+          {initial.summary ? (
+            <Field label="Result summary" htmlFor="summary" optional>
+              <Textarea id="summary" name="summary" defaultValue={initial.summary} />
+            </Field>
+          ) : null}
           {initial.observations ? (
             <Field label="Observations" htmlFor="observations" optional>
               <Textarea id="observations" name="observations" defaultValue={initial.observations} />
             </Field>
           ) : null}
-          <Field label="Conclusion" htmlFor="conclusion" optional>
-            <Textarea id="conclusion" name="conclusion" defaultValue={initial.conclusion} />
-          </Field>
-        </div>
-      </details>
+          {initial.conclusion ? (
+            <Field label="Conclusion" htmlFor="conclusion" optional>
+              <Textarea id="conclusion" name="conclusion" defaultValue={initial.conclusion} />
+            </Field>
+          ) : null}
+        </SectionCard>
+      ) : null}
 
       {props.siblingExperiments.length > 0 ? (
         <SectionCard title="Relationship" description="Link this run to the one it repeats, so the timeline shows it.">

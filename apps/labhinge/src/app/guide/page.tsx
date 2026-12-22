@@ -75,7 +75,7 @@ const SECTIONS: Section[] = [
     steps: [
       'The record at the top: date, who ran it, the protocol version, the purpose of the run, the project’s question and hypothesis, and where the original data is.',
       'Notes are the running log of the run. Each one is stamped with who wrote it and the time, in your time zone. Add them as you go.',
-      'Attach files and links under “Files and data”. Spreadsheets become datasets you can chart.',
+      'Attach files and links under “Files and data”. Spreadsheets become datasets you can chart. No file yet? “Type a table” gives you a small spreadsheet to fill in.',
       'Change the status (planned, in progress, completed, needs investigation) from the top right.',
     ],
   },
@@ -89,7 +89,7 @@ const SECTIONS: Section[] = [
     height: 507,
     steps: [
       'Every experiment checks itself against six things only the person at the bench can write down: purpose, protocol and version, conditions, raw data and notes.',
-      'Results and conclusions are optional and not checked: analysis usually happens in your own code and reports.',
+      'It does not ask for results or conclusions: analysis usually happens in your own code and reports, so link the report instead.',
       'Red is missing, amber is too thin to be useful, green is written down. Each gap says what to add.',
       'It checks that information is written down. It never claims the work is correct.',
     ],

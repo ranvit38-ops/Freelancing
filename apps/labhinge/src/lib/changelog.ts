@@ -9,6 +9,11 @@ export type ChangelogEntry = { date: string; title: string; body: string };
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: '2026-12-22',
+    title: 'A small spreadsheet inside every experiment',
+    body: 'Type measurements straight into a table: one row per sample, one column per variable. Paste cells from Excel, edit it later, and the activity log keeps the old and new values. A table that came from an uploaded file is edited as a copy, so the original never changes. The experiment form no longer asks for results or conclusions, and the lab export now includes every table.',
+  },
+  {
     date: '2026-12-19',
     title: 'Labhinge 2.0: a calendar you drag on, group chats, and materials from a PDF',
     body: 'Drag across the week view to book time, then click an event to change it. Start a named group chat with just the people you pick. Upload your materials list as a PDF or spreadsheet and the items are added for you. LabBot can listen and answer out loud, and lab owners see each person\'s task progress and hear when work is finished.',

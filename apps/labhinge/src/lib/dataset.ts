@@ -1,4 +1,5 @@
 import Papa from 'papaparse';
+import { gridToTable } from './table-grid';
 import { readXlsxGrid } from './xlsx';
 
 /**
@@ -139,6 +140,12 @@ export async function parseSpreadsheet(data: Buffer): Promise<ParsedTable> {
     });
 
   return tableFromRows(names, allRows);
+}
+
+/** A table typed into the page, described exactly as an uploaded one is. */
+export function parseGrid(grid: string[][]): ParsedTable {
+  const { names, rows } = gridToTable(grid);
+  return tableFromRows(names, rows);
 }
 
 /** Formats a statistic for display without pretending to more precision. */

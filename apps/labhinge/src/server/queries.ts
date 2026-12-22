@@ -48,6 +48,7 @@ import type { SessionContext } from './auth';
 import { dmParticipants } from '@/lib/dm';
 import { excerpt as notifyExcerpt, mentionedIds, messageRecipients, parseKinds, type NotifyKind, type Pace, isPace } from '@/lib/notify';
 import { changedFields, excerpt } from '@/lib/activity';
+import { describeTableEdit } from '@/lib/table-grid';
 import { experimentCode, experimentStatusLabel } from '@/lib/display';
 import { InUseError, NotFoundInWorkspaceError, assertFound, assertId } from './not-found';
 import { open as openSecret, seal } from '@/lib/secret-box';
@@ -1647,6 +1648,54 @@ export async function createDataset(
   return datasetId;
 }
 
+/**
+ * Saves changes to a table typed or pasted into the site, and logs the old and
+ * new values. Returns false when someone else saved since it was opened.
+ * Tables read from an uploaded file are refused: that file is the original.
+ */
+export async function updateDataset(
+  s: SessionContext,
+  datasetId: string,
+  input: DatasetTable & { name: string; version: string },
+): Promise<boolean> {
+  const { dataset, columns } = await getDataset(s, datasetId);
+  if (dataset.fileId) throw new NotFoundInWorkspaceError('A table read from a file cannot be edited in place.');
+  const edit = describeTableEdit(
+    { names: columns.map((c) => c.name), rows: dataset.rows },
+    { names: input.columns.map((c) => c.name), rows: input.rows },
+  );
+  const saved = await db.transaction(async (tx) => {
+    const updated = await tx
+      .update(datasets)
+      .set({ name: input.name, rows: input.rows, rowCount: input.rows.length, updatedAt: new Date() })
+      .where(
+        and(
+          eq(datasets.id, datasetId),
+          eq(datasets.workspaceId, s.workspaceId),
+          // The page only knows the time to the millisecond.
+          sql`(extract(epoch from date_trunc('milliseconds', ${datasets.updatedAt})) * 1000)::bigint::text = ${input.version}`,
+        ),
+      )
+      .returning({ id: datasets.id });
+    if (!updated[0]) return false;
+    await tx.delete(datasetColumnsTable).where(eq(datasetColumnsTable.datasetId, datasetId));
+    await tx.insert(datasetColumnsTable).values(input.columns.map((c, i) => ({ ...c, datasetId, position: i })));
+    return true;
+  });
+  if (saved && (edit || input.name !== dataset.name)) {
+    const experiment = await getExperiment(s, dataset.experimentId);
+    await logActivity(s, {
+      action: 'edited',
+      subjectType: 'experiment',
+      subjectId: experiment.id,
+      label: experimentLabel(experiment),
+      detail: `table “${input.name}”${edit ? `: ${excerpt(edit, 400)}` : ' renamed'}`,
+      href: `/datasets/${datasetId}`,
+    });
+  }
+  return saved;
+}
+
 export async function getDataset(s: SessionContext, datasetId: string) {
   assertId(datasetId, 'Dataset');
   const rows = await db
@@ -2043,34 +2092,11 @@ export async function dashboardData(s: SessionContext) {
       .where(experimentScope(s)),
   ]);
 
-  // Completed experiments with no recorded conclusion, the documentation gap
-  // that costs the most later.
-  const undocumented = await db
-    .select({
-      id: experiments.id,
-      number: experiments.number,
-      title: experiments.title,
-      projectName: projects.name,
-    })
-    .from(experiments)
-    .innerJoin(projects, eq(projects.id, experiments.projectId))
-    .leftJoin(experimentResults, eq(experimentResults.experimentId, experiments.id))
-    .where(
-      and(
-        experimentScope(s),
-        eq(experiments.status, 'completed'),
-        or(isNull(experimentResults.id), isNull(experimentResults.conclusion)),
-      ),
-    )
-    .orderBy(desc(experiments.updatedAt))
-    .limit(5);
-
   return {
     projects: projectRows,
     recent,
     planned,
     needsAttention,
-    undocumented,
     experimentCount: counts[0]?.experiments ?? 0,
   };
 }
@@ -2363,9 +2389,11 @@ export async function nextActionSignals(s: SessionContext, opts: { projectId?: s
         projectName: projects.name,
         performedOn: experiments.performedOn,
         updatedAt: experiments.updatedAt,
-        conclusion: experimentResults.conclusion,
         nextSteps: experimentResults.nextSteps,
         observations: experimentResults.observations,
+        noteCount: sql<number>`(
+          select count(*)::int from "experiment_notes" en where en.experiment_id = experiments.id
+        )`,
         conditionCount: sql<number>`(
           select count(*)::int from "experiment_conditions" ec
           where ec.experiment_id = experiments.id
@@ -2409,9 +2437,8 @@ export async function nextActionSignals(s: SessionContext, opts: { projectId?: s
       projectName: row.projectName,
       performedOn: row.performedOn,
       updatedAt: row.updatedAt,
-      hasConclusion: Boolean(row.conclusion?.trim()),
       hasNextSteps: Boolean(row.nextSteps?.trim()),
-      hasObservations: Boolean(row.observations?.trim()),
+      hasNotes: row.noteCount > 0 || Boolean(row.observations?.trim()),
       conditionCount: row.conditionCount,
       sampleCount: row.sampleCount,
       datasetCount: row.datasetCount,

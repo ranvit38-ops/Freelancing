@@ -2,9 +2,11 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { DataChecksCard } from '@/components/data-checks';
 import { ScatterChart } from '@/components/scatter-chart';
-import { Badge, Card, CardHeader, EmptyState, PageHeader } from '@/components/ui';
+import { TableEditor } from '@/components/table-editor';
+import { Badge, ButtonLink, Card, CardHeader, EmptyState, PageHeader } from '@/components/ui';
 import { checkData, DEFAULT_KNOCKDOWN } from '@/lib/data-checks';
 import { formatStat } from '@/lib/dataset';
+import { MAX_GRID_CELLS } from '@/lib/table-grid';
 import { NotFoundInWorkspaceError, requireSession } from '@/server/authz';
 import { getDataset } from '@/server/queries';
 
@@ -13,7 +15,7 @@ export const dynamic = 'force-dynamic';
 export default async function DatasetPage(
   props: {
     params: Promise<{ datasetId: string }>;
-    searchParams: Promise<{ x?: string; y?: string; connect?: string; kd?: string }>;
+    searchParams: Promise<{ x?: string; y?: string; connect?: string; kd?: string; edit?: string }>;
   }
 ) {
   const searchParams = await props.searchParams;
@@ -44,6 +46,8 @@ export default async function DatasetPage(
     dataset.rows,
     { knockdown },
   );
+  const editable = columns.length > 0 && (dataset.rowCount + 1) * columns.length <= MAX_GRID_CELLS;
+  const fromFile = Boolean(dataset.fileId);
   const keep = Object.fromEntries(
     Object.entries({ x: searchParams.x, y: searchParams.y, connect: searchParams.connect }).filter((e): e is [string, string] => Boolean(e[1])),
   );
@@ -65,6 +69,29 @@ export default async function DatasetPage(
       />
 
       <div className="space-y-5">
+        {searchParams.edit && editable ? (
+          <Card>
+            <CardHeader
+              title={fromFile ? 'Edit a copy' : 'Edit table'}
+              description={
+                fromFile
+                  ? 'This table came from an uploaded file. Your changes are saved as a separate table, and the original stays as it is.'
+                  : 'Old and new values are kept in the lab’s activity log.'
+              }
+            />
+            <TableEditor
+              experimentId={dataset.experimentId}
+              dataset={{
+                id: dataset.id,
+                name: dataset.name,
+                grid: [columns.map((c) => c.name), ...dataset.rows.map((row) => columns.map((c) => row[c.name] ?? ''))],
+                version: String(dataset.updatedAt.getTime()),
+                copy: fromFile,
+              }}
+            />
+          </Card>
+        ) : null}
+
         <DataChecksCard result={checks} knockdown={knockdown} keep={keep} />
 
         <Card>
@@ -168,7 +195,17 @@ export default async function DatasetPage(
         </Card>
 
         <Card>
-          <CardHeader title="Preview" description={`First ${preview.length} of ${dataset.rowCount} rows`} />
+          <CardHeader
+            title="Preview"
+            description={`First ${preview.length} of ${dataset.rowCount} rows${editable ? '' : '. Too big to edit here: change it in Excel and upload it again.'}`}
+            action={
+              editable && !searchParams.edit ? (
+                <ButtonLink href={`/datasets/${dataset.id}?edit=1`} tone="secondary" size="sm">
+                  {fromFile ? 'Edit a copy' : 'Edit table'}
+                </ButtonLink>
+              ) : null
+            }
+          />
           <div tabIndex={0} role="region" aria-label="Rows" className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>

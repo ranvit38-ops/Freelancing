@@ -11,6 +11,7 @@ import { notFound } from 'next/navigation';
 import { CompletenessPanel } from '@/components/completeness-panel';
 import { AttachLink } from '@/components/attach-link';
 import { PasteDataset } from '@/components/paste-dataset';
+import { TableEditor } from '@/components/table-editor';
 import { Discussion } from '@/components/discussion';
 import { ExperimentAccess } from '@/components/experiment-access';
 import { LocalDateTime } from '@/components/local-date-time';
@@ -449,6 +450,12 @@ export default async function ExperimentPage(props: { params: Promise<{ experime
                 ))}
               </ul>
             ) : null}
+            <details className="border-t border-line" data-type-table>
+              <summary className="cursor-pointer list-none px-5 py-3 text-sm font-medium text-accent hover:underline">
+                + Type a table
+              </summary>
+              <TableEditor experimentId={experiment.id} />
+            </details>
             <PasteDataset experimentId={experiment.id} />
           </Card>
 

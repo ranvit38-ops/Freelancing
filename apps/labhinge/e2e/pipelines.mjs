@@ -594,6 +594,50 @@ await step('paste qPCR results into an experiment: knockdown called, the bar is 
   await expectText(P, 'Data you will build on');
   await expectText(P, 'qPCR knockdown check');
 });
+await step('type a table into an experiment, edit it, and the old value is in the activity log', async () => {
+  await P.goto(`${BASE}/experiments/${ids.experiment}`);
+  await P.getByText('+ Type a table').click();
+  const grid = P.locator('[data-table-editor]');
+  await grid.locator('[data-cell="0-1"]').fill('Temperature');
+  await grid.locator('[data-cell="1-0"]').fill('S-001');
+  await grid.locator('[data-cell="1-1"]').fill('25');
+  await grid.locator('[data-cell="1-1"]').press('Enter');
+  assert(await P.evaluate(() => document.activeElement?.dataset.cell) === '2-1', 'Enter does not move down');
+  assert((await P.getByText(/^Speak into Temperature/).count()) === 0, 'the dictation button covers the table');
+  // A block copied from Excel lands on the cell and grows the table.
+  await grid.locator('[data-cell="2-0"]').evaluate((el) => {
+    const data = new DataTransfer();
+    data.setData('text/plain', 'S-002\t-4.5\nS-003\t30\n');
+    el.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }));
+  });
+  await P.fill('#table-name', 'Typed temperatures');
+  await grid.getByRole('button', { name: 'Save table' }).click();
+  await P.waitForURL(/\/datasets\/[0-9a-f-]{36}$/, { timeout: 20_000 });
+  await expectText(P, '3 rows · 2 columns');
+  ids.typed = idFrom(P.url());
+  await P.getByRole('link', { name: 'Edit table' }).click();
+  await P.locator('[data-table-editor] [data-cell="3-1"]').fill('31');
+  await P.locator('[data-table-editor]').getByRole('button', { name: 'Save table' }).click();
+  await P.waitForURL(/\/datasets\/[0-9a-f-]{36}$/, { timeout: 20_000 });
+  await expectText(P, '31');
+  await P.goto(`${BASE}/activity`);
+  await expectText(P, 'Temperature row 3: 30 → 31');
+});
+await step('a table from an uploaded file is edited as a copy; the original keeps its values', async () => {
+  await P.goto(`${BASE}/datasets/${ids.dataset}?edit=1`);
+  await P.locator('[data-table-editor] [data-cell="1-0"]').fill('777');
+  await P.getByRole('button', { name: 'Save as a copy' }).click();
+  await P.waitForURL((u) => /\/datasets\//.test(u.pathname) && !u.pathname.includes(ids.dataset), { timeout: 20_000 });
+  await expectText(P, '(edited copy)');
+  await expectText(P, '777');
+  await P.goto(`${BASE}/datasets/${ids.dataset}`);
+  assert(!(await P.locator('main').innerText()).includes('777'), 'the original table changed');
+});
+await step('the experiment form asks for no results or conclusions', async () => {
+  await P.goto(`${BASE}/experiments/${ids.experiment}/edit`);
+  await P.locator('#notes').waitFor();
+  assert((await P.locator('#summary, #conclusion').count()) === 0, 'the results fields are still there');
+});
 await step('upload an image and a PDF to the experiment', async () => {
   await P.goto(`${BASE}/experiments/${ids.experiment}`);
   // No wait: choosing files before the page's scripts load must still upload.
@@ -1788,6 +1832,8 @@ await step('export: the owner gets the whole record as a zip; another lab gets n
   assert(experiments.includes('Extract batch 1 at 25 C'), 'the export is missing an experiment');
   assert(Object.keys(zip.files).some((n) => n.startsWith('files/')), 'the export has no files');
   assert(Object.keys(zip.files).some((n) => n.startsWith('protocols/')), 'the export has no protocols');
+  const typed = Object.keys(zip.files).find((n) => n.startsWith('tables/') && n.includes('Typed temperatures'));
+  assert(typed && (await zip.file(typed).async('string')).includes('S-002,-4.5'), 'the export is missing a typed table');
   const theirs = await grab(O);
   assert(theirs.status === 200, `other lab's owner export: ${theirs.status}`);
   const other = await JSZip.loadAsync(theirs.body);
