@@ -1,6 +1,6 @@
 # Patterns (copy and adapt)
 
-Each one fixed a real bug or review finding while building Labquill.
+Each one fixed a real bug or review finding while building Labhinge.
 
 ## Tenant-scoped queries
 

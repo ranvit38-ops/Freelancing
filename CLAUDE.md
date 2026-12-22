@@ -8,10 +8,10 @@ Two independent products live here. They share nothing but a stack.
 
 - **`/` (repo root)** — the re-skinnable business website template. Everything
   below describes *this* product.
-- **`apps/labquill/`** — Labquill, a research workflow SaaS for university labs.
+- **`apps/labhinge/`** — Labhinge, a research workflow SaaS for university labs.
   Separate `package.json`, database, CI job and rules. See
-  `apps/labquill/README.md`. The golden rule below does **not** apply there:
-  Labquill is one product with real state, not a template. Its equivalent rule is
+  `apps/labhinge/README.md`. The golden rule below does **not** apply there:
+  Labhinge is one product with real state, not a template. Its equivalent rule is
   that every read and write of *workspace* data goes through
   `src/server/queries.ts`, scoped by `session.workspaceId`. The only direct
   writes outside it are identity — users, workspaces, memberships, sessions and

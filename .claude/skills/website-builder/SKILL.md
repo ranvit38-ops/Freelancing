@@ -1,6 +1,6 @@
 ---
 name: website-builder
-description: Build a real, sellable web app, website or SaaS ("app builder", "make me an app/site/software like Labquill") from an idea to a deployed site, the way Labquill was built - challenge the idea, spec it, build on Next.js + Postgres, verify every feature in a real browser, test end to end, deploy to Vercel, and hand over the exact keys and subscriptions needed. Use when starting a new app or site, adding accounts, payments, uploads, chat, AI or a calendar to one, or deploying it.
+description: Build a real, sellable web app, website or SaaS ("app builder", "make me an app/site/software like Labhinge") from an idea to a deployed site, the way Labhinge was built - challenge the idea, spec it, build on Next.js + Postgres, verify every feature in a real browser, test end to end, deploy to Vercel, and hand over the exact keys and subscriptions needed. Use when starting a new app or site, adding accounts, payments, uploads, chat, AI or a calendar to one, or deploying it.
 ---
 
 # Website / app builder
