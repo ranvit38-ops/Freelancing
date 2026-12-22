@@ -951,7 +951,6 @@ suite('activity log', () => {
     });
     const id = await ctx.q.createDataset(ctx.sessionB, experimentId, { name: 'Run', fileId: null, ...table('25') });
     const version = String((await ctx.q.getDataset(ctx.sessionB, id)).dataset.updatedAt.getTime());
-    await ctx.db.update(ctx.schema.activity).set({ createdAt: ctx.sql`${ctx.schema.activity.createdAt} - interval '1 hour'` });
 
     await expect(ctx.q.updateDataset(ctx.sessionA, id, { name: 'Run', version, ...table('99') })).rejects.toThrow();
     expect(await ctx.q.updateDataset(ctx.sessionB, id, { name: 'Run', version, ...table('30') })).toBe(true);
@@ -960,6 +959,7 @@ suite('activity log', () => {
     const after = await ctx.q.getDataset(ctx.sessionB, id);
     expect(after.dataset.rows).toEqual([{ S: 'a', T: '30' }]);
     expect(after.columns.map((c) => c.name)).toEqual(['S', 'T']);
+    // Logged even seconds after the run was created.
     expect((await ctx.q.listActivity(ctx.sessionB))[0]!.detail).toBe('table “Run”: T row 1: 25 → 30');
 
     const fileId = await ctx.q.recordFile(ctx.sessionB, { filename: 'raw.csv', contentType: 'text/csv', byteSize: 1, storageKey: 'raw' });

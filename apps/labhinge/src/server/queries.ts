@@ -1685,7 +1685,8 @@ export async function updateDataset(
   if (saved && (edit || input.name !== dataset.name)) {
     const experiment = await getExperiment(s, dataset.experimentId);
     await logActivity(s, {
-      action: 'edited',
+      // Not 'edited': those fold together, and are skipped just after a run is created. A changed measurement is always its own line.
+      action: 'changed',
       subjectType: 'experiment',
       subjectId: experiment.id,
       label: experimentLabel(experiment),
