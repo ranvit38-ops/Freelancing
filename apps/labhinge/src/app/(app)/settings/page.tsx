@@ -195,13 +195,10 @@ export default async function SettingsPage() {
                 starts again on the 1st.
               </>
             ) : (
-              <span className="text-warn">
-                AI is not switched on for this site, so Labhinge says so rather than generating anything. A lab owner
-                can add the lab&rsquo;s own Claude key below.
-              </span>
+              <>AI features are coming soon. Everything else works now.</>
             )}
           </p>
-          {canInvite ? (
+          {canInvite && (aiKey?.readable || process.env.ANTHROPIC_API_KEY) ? (
             <div className="mt-4">
               <AiTest />
             </div>

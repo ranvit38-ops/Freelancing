@@ -14,7 +14,7 @@ export function CatchUp({ configured }: { configured: boolean }) {
   if (!configured) {
     return (
       <p className="px-5 pb-5 text-sm text-muted">
-        When LabBot is switched on, this writes you a one-page, plain-language briefing on everything
+        Coming soon: LabBot will write you a one-page, plain-language briefing on everything
         the lab has recorded. Until then, the reading path below is the way in.
       </p>
     );

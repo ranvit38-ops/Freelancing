@@ -39,6 +39,7 @@ import {
   deleteNoteAction,
   setExperimentStatusAction,
 } from '@/server/actions/records';
+import { labAiReady } from '@/server/ai/access';
 import { NotFoundInWorkspaceError, requireSession } from '@/server/authz';
 import { markNotificationsReadFor } from '@/server/queries';
 import { getExperimentAccess, getExperimentRecord, listDiscussion, listWorkspaceMembers,
@@ -62,6 +63,7 @@ export async function generateMetadata(props: { params: Promise<{ experimentId: 
 export default async function ExperimentPage(props: { params: Promise<{ experimentId: string }> }) {
   const params = await props.params;
   const session = await requireSession();
+  const aiReady = await labAiReady(session);
   let record;
   try {
     record = await getExperimentRecord(session, params.experimentId);
@@ -524,7 +526,9 @@ export default async function ExperimentPage(props: { params: Promise<{ experime
             <CardHeader title="LabBot" />
             <div className="px-5 py-4">
               <p className="text-sm text-muted">
-                LabBot reads this experiment against its own record and the related runs in this project.
+                {aiReady
+                  ? 'LabBot reads this experiment against its own record and the related runs in this project.'
+                  : 'LabBot is coming soon. The check for what this record is missing works now.'}
               </p>
               <ButtonLink
                 href={`/experiments/${experiment.id}/analysis`}
@@ -532,7 +536,7 @@ export default async function ExperimentPage(props: { params: Promise<{ experime
                 size="sm"
                 className="mt-3"
               >
-                Analyse with LabBot
+                {aiReady ? 'Analyse with LabBot' : 'Check the record'}
               </ButtonLink>
             </div>
           </Card>

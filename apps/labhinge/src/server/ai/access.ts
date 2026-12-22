@@ -33,7 +33,7 @@ export async function aiAccess(s: SessionContext): Promise<AiAccess | AiRefusal>
   if (!site) {
     return {
       error:
-        'AI features are not switched on for this site yet. A lab owner can add the lab\'s own Claude key in Settings, or the site needs ANTHROPIC_API_KEY.',
+        'AI features are coming soon. Everything else in Labhinge works now.',
       status: 503,
       notConfigured: true,
     };

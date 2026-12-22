@@ -1,5 +1,6 @@
 'use client';
 
+import { AiComingSoon } from '@/components/ai-coming-soon';
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ChatMarkdown } from './chat-markdown';
@@ -25,6 +26,7 @@ export function DocumentEditor({
   initialUpdatedAt,
   updatedByName,
   isPrivate,
+  aiReady,
   people,
 }: {
   id: string;
@@ -33,6 +35,7 @@ export function DocumentEditor({
   initialUpdatedAt: string | null;
   updatedByName: string | null;
   isPrivate: boolean;
+  aiReady: boolean;
   people: Person[];
 }) {
   const [title, setTitle] = useState(initialTitle);
@@ -196,15 +199,19 @@ export function DocumentEditor({
             Download as Word
           </a>
         </Card>
-        <ReviseWithLabBot
-          id={id}
-          title={title}
-          body={body}
-          onAccept={(text) => {
-            edit({ body: text });
-            setTab('preview');
-          }}
-        />
+        {aiReady ? (
+          <ReviseWithLabBot
+            id={id}
+            title={title}
+            body={body}
+            onAccept={(text) => {
+              edit({ body: text });
+              setTab('preview');
+            }}
+          />
+        ) : (
+          <AiComingSoon what="It will suggest edits to this document for you to accept or reject." />
+        )}
         <EmailDocument id={id} people={people} beforeSend={save} unsaved={status !== 'saved'} />
       </aside>
     </div>

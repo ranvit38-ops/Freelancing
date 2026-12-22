@@ -56,7 +56,7 @@ const SECTIONS: Section[] = [
     height: 800,
     steps: [
       'Press “Record an experiment” on Home. Only the name is required; fill in the rest as the run goes.',
-      'Quickest way: under “Describe it in your own words”, type what you did the way you would tell a labmate and press “Fill in the form”. AI fills the empty fields from what you wrote, never inventing values, and nothing is saved until you check it and press Save.',
+      'Quickest way, once AI is switched on: under “Describe it in your own words”, type what you did the way you would tell a labmate and press “Fill in the form”. AI fills the empty fields from what you wrote, never inventing values, and nothing is saved until you check it and press Save.',
       'Or drop the instrument’s CSV or Excel file at the top and Labhinge fills in the conditions it can read.',
       'Under “Original data”, write exactly where the raw files live, for example “Plate reader PC, D:\\Data\\2026-10\\run12.xlsx”.',
       'Typing is kept on your device until you save. If the page closes, reopening it offers “Put it back”.',

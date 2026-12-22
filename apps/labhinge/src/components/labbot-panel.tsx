@@ -341,6 +341,16 @@ export function LabBotPanel({
   // above the message box there instead of on top of it.
   const inChat = usePathname()?.startsWith('/chat') ?? false;
 
+  // No key yet: say it is coming, rather than open a panel of dead controls.
+  // Out of the way of clicks, and hidden in Chat, where it would cover messages.
+  if (!configured) {
+    return inChat ? null : (
+      <p className="pointer-events-none fixed bottom-5 right-5 z-30 rounded-full border border-line bg-surface px-4 py-2 text-sm text-muted shadow-card">
+        LabBot: coming soon
+      </p>
+    );
+  }
+
   return (
     <>
       <button
@@ -421,13 +431,6 @@ export function LabBotPanel({
             </button>
           ))}
         </div>
-
-        {!configured ? (
-          <p className="border-b border-line bg-warn/5 px-5 py-3 text-sm text-warn">
-            LabBot is not switched on for this site yet. It needs an AI key added on the server.
-            Everything else works without it.
-          </p>
-        ) : null}
 
         <div ref={scroller} id="labbot-messages" className="min-h-0 flex-1 space-y-5 overflow-y-auto px-5 py-4">
           {mode === 'fill' ? (

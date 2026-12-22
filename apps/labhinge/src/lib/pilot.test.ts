@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   PILOT_PLAN,
   ephemeralUploads,
@@ -39,6 +39,14 @@ describe('pilotBanner', () => {
     const banner = pilotBanner();
     expect(banner).toContain(PLANS[PILOT_PLAN].name);
     expect(banner).toContain(String(PLANS[PILOT_PLAN].seats));
+  });
+
+  it('promises AI requests only when the site has a key', () => {
+    vi.stubEnv('ANTHROPIC_API_KEY', '');
+    expect(pilotBanner()).toContain('coming soon');
+    vi.stubEnv('ANTHROPIC_API_KEY', 'sk-ant-test');
+    expect(pilotBanner()).toMatch(/\d+ AI requests/);
+    vi.unstubAllEnvs();
   });
 });
 

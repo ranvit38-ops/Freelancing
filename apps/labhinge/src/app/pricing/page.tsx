@@ -23,7 +23,7 @@ const ROWS: { label: string; value: (id: PlanId) => string }[] = [
   },
   { label: 'Uploads', value: (id) => formatLimitBytes(PLANS[id].limits.storageBytes) },
   {
-    label: 'AI requests a month (unlimited with your own Claude key)',
+    label: 'AI requests a month, when AI is on (unlimited with your own Claude key)',
     value: (id) => PLANS[id].limits.aiPerMonth.toLocaleString('en-US'),
   },
   { label: 'Compare experiments', value: (id) => (PLANS[id].limits.compare ? '✓' : 'No') },

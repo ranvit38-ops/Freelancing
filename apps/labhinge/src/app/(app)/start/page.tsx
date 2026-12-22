@@ -32,6 +32,7 @@ export const dynamic = 'force-dynamic';
 export default async function StartPage(props: { searchParams: Promise<{ joined?: string }> }) {
   const searchParams = await props.searchParams;
   const session = await requireSession();
+  const aiReady = await labAiReady(session);
   const [projects, experiments, protocols, updates, files, members, recentData] = await Promise.all([
     listProjects(session),
     listExperiments(session),
@@ -151,7 +152,7 @@ export default async function StartPage(props: { searchParams: Promise<{ joined?
           ) : null}
           <Card>
             <CardHeader title="Catch me up" />
-            <CatchUp configured={await labAiReady(session)} />
+            <CatchUp configured={aiReady} />
           </Card>
 
           <Card>
@@ -256,9 +257,11 @@ export default async function StartPage(props: { searchParams: Promise<{ joined?
           <Card>
             <CardHeader title="Stuck on something?" />
             <ul className="space-y-2 px-5 pb-5 text-sm">
-              <li>
-                Ask <b>LabBot</b>, bottom right.
-              </li>
+              {aiReady ? (
+                <li>
+                  Ask <b>LabBot</b>, bottom right.
+                </li>
+              ) : null}
               <li>
                 Ask the lab in{' '}
                 <Link href="/chat" className="font-medium text-accent underline-offset-2 hover:underline">

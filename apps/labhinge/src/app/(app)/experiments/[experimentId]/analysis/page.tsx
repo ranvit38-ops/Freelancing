@@ -1,10 +1,12 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { AiComingSoon } from '@/components/ai-coming-soon';
 import { ExperimentAnalysisPanel } from '@/components/ai-panels';
 import { CompletenessPanel } from '@/components/completeness-panel';
 import { PageHeader } from '@/components/ui';
 import { checkCompleteness } from '@/lib/completeness';
 import { experimentCode } from '@/lib/display';
+import { labAiReady } from '@/server/ai/access';
 import { NotFoundInWorkspaceError, requireSession } from '@/server/authz';
 import { getExperimentRecord } from '@/server/queries';
 
@@ -49,10 +51,14 @@ export default async function AnalysisPage(props: { params: Promise<{ experiment
           </Link>
         }
         title="Check and analyse"
-        description="A mechanical completeness check, and an AI reading of what the record says."
+        description="What this record is still missing, and an AI reading of what it says."
       />
       <div className="grid gap-5 lg:grid-cols-[1.4fr_1fr]">
-        <ExperimentAnalysisPanel experimentId={experiment.id} />
+        {(await labAiReady(session)) ? (
+          <ExperimentAnalysisPanel experimentId={experiment.id} />
+        ) : (
+          <AiComingSoon what="It will read this experiment against its own record and earlier runs. The completeness check works now." />
+        )}
         <CompletenessPanel report={report} />
       </div>
     </>

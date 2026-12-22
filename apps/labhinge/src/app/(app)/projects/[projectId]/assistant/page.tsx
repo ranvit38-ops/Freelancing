@@ -1,7 +1,9 @@
 import { notFound } from 'next/navigation';
+import { AiComingSoon } from '@/components/ai-coming-soon';
 import { ProjectAssistantPanel } from '@/components/ai-panels';
 import { ProjectTabs } from '@/components/project-tabs';
 import { PageHeader } from '@/components/ui';
+import { labAiReady } from '@/server/ai/access';
 import { NotFoundInWorkspaceError, requireSession } from '@/server/authz';
 import { getProject } from '@/server/queries';
 
@@ -22,7 +24,11 @@ export default async function AssistantPage(props: { params: Promise<{ projectId
         />
         <ProjectTabs projectId={project.id} />
         <div className="max-w-3xl">
-          <ProjectAssistantPanel projectId={project.id} />
+          {(await labAiReady(session)) ? (
+            <ProjectAssistantPanel projectId={project.id} />
+          ) : (
+            <AiComingSoon what="It will answer questions about this project from your own records and name every source." />
+          )}
         </div>
       </>
     );

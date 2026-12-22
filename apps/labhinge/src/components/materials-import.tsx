@@ -93,8 +93,8 @@ export function MaterialsImport({ aiOn }: { aiOn: boolean }) {
         </div>
       ) : (
         <p className="mt-3 rounded-lg bg-raised px-3 py-2 text-sm text-muted">
-          Importing needs AI, which is not switched on for this site yet. A lab owner can add the lab&rsquo;s own Claude
-          key in Settings. Until then, add items one at a time with New item.
+          Coming soon: importing a list needs AI, which is not on yet. Until then, add items one at a time with New
+          item.
         </p>
       )}
       {error ? (

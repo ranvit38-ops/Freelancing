@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { ButtonLink } from '@/components/ui';
 import { WhyNotFree } from '@/components/why-not-free';
+import { aiConfigured } from '@/lib/env';
 import { getSession } from '@/server/auth';
 
 const steps = [
@@ -202,7 +203,7 @@ export default async function LandingPage(props: { searchParams?: Promise<{ acco
           <div className="grid gap-10 lg:grid-cols-[1fr_1.1fr] lg:gap-16">
             <div>
               <h2 className="text-2xl font-semibold tracking-tight">
-                What the AI does, and what it doesn&rsquo;t
+                {aiConfigured() ? <>What the AI does, and what it doesn&rsquo;t</> : <>Coming soon: what the AI will do, and what it won&rsquo;t</>}
               </h2>
               <p className="mt-4 text-sm leading-6 text-muted">
                 Labhinge structures your record and helps you read it. It does not decide what your
