@@ -92,7 +92,7 @@ export default async function HomePage() {
           steps={[
             { done: usage.projects > 0, href: '/projects/new', title: 'Create a project', text: 'The study: its question and hypothesis, and a folder for its files.' },
             { done: protocols.length > 0, href: '/protocols', title: 'Add a protocol', text: 'Upload the Word or PDF, with its photos and manuals. Revisions become v2, v3.' },
-            { done: usage.experiments > 0, href: '/experiments/new', title: 'Record an experiment', text: 'One run of a protocol. Describe it in your own words and Labhinge fills in the form.' },
+            { done: usage.experiments > 0, href: '/experiments/new', title: 'Record an experiment', text: `One run of a protocol. ${aiReady ? 'Describe it in your own words' : 'Drop the instrument’s file'} and Labhinge fills in ${aiReady ? 'the form' : 'what it can read'}.` },
             { done: false, href: '/team', title: 'Bring in your lab', text: 'Share one join link. New people land on Start here, with a reading path through your work.' },
           ]}
         />

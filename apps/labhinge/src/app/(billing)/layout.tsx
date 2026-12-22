@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { LogoMark } from '@/components/logo';
 import { Button, ButtonLink } from '@/components/ui';
 import { logoutAction } from '@/server/actions/auth';
 import { requireSession } from '@/server/authz';
@@ -18,7 +19,7 @@ export default async function BillingLayout({ children }: { children: React.Reac
       <header className="border-b border-line bg-surface">
         <div className="mx-auto flex h-14 max-w-5xl items-center justify-between px-6">
           <Link href="/dashboard" className="flex items-center gap-2 font-semibold tracking-tight">
-            <span aria-hidden className="h-5 w-5 rounded-md bg-accent" />
+            <LogoMark />
             Labhinge
           </Link>
           <div className="flex items-center gap-3 text-sm">

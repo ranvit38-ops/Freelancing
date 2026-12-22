@@ -16,6 +16,7 @@ export const dynamic = 'force-dynamic';
 export default async function NewExperimentPage(props: { params: Promise<{ projectId: string }> }) {
   const params = await props.params;
   const session = await requireSession();
+  const aiReady = await labAiReady(session);
   try {
     const project = await getProject(session, params.projectId);
     const [protocolVersions, siblings, number] = await Promise.all([
@@ -29,14 +30,18 @@ export default async function NewExperimentPage(props: { params: Promise<{ proje
         <PageHeader
           eyebrow={project.name}
           title="New experiment"
-          description="Say what you did in your own words, or drop your files, and Labhinge fills in the form for you to check. Everything except the name is optional either way."
+          description={
+            aiReady
+              ? 'Say what you did in your own words, or drop your files, and Labhinge fills in the form for you to check. Everything except the name is optional either way.'
+              : 'Type it in, or drop your data files and Labhinge fills in what it can read. Everything except the name is optional.'
+          }
         />
         <NewExperiment
           projectId={project.id}
           projectName={project.name}
           nextNumber={number}
           protocolVersions={protocolVersions}
-          aiConfigured={await labAiReady(session)}
+          aiConfigured={aiReady}
           siblingExperiments={siblings.map((e) => ({ id: e.id, number: e.number, title: e.title }))}
         />
       </div>

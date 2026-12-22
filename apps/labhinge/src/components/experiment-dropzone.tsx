@@ -62,7 +62,7 @@ export function ExperimentDropzone({
   return (
     <Card>
       <CardHeader
-        title="Or start from your files"
+        title="Start from your files"
         description="Drop the data you already have. Labhinge fills in what it can read and you correct the rest. Nothing is saved until you press the button at the bottom."
       />
       <div className="space-y-3 px-5 py-4">

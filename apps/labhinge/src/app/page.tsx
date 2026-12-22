@@ -1,38 +1,32 @@
+import Image from 'next/image';
 import Link from 'next/link';
+import { LogoMark } from '@/components/logo';
 import { ButtonLink } from '@/components/ui';
+import { RunFigure } from '@/components/run-figure';
 import { WhyNotFree } from '@/components/why-not-free';
 import { aiConfigured } from '@/lib/env';
 import { getSession } from '@/server/auth';
 
 const steps = [
   {
-    n: '01',
-    title: 'Record the experiment',
-    body: 'Describe the run in your own words and the record fills itself in for you to check. Or type it: purpose, protocol version, conditions, files and notes on one screen.',
+    title: 'Record the run while it is fresh',
+    body: 'Purpose, protocol version, conditions, where the raw data lives, and what happened at the bench. One screen, and only the name is required.',
+    withAi: 'Describe it in your own words and the form fills itself in for you to check.',
+    image: 'landing-record',
+    alt: 'The form for recording an experiment in a demo lab',
   },
   {
-    n: '02',
-    title: 'Connect the data',
-    body: 'Attach the measurement files to the run that produced them. Columns are detected, described and kept next to the record, not in a folder someone renamed.',
+    title: 'See exactly what changed',
+    body: 'Put runs side by side. Every condition, protocol version and result that differs is marked, and anything nobody wrote down says so.',
+    image: 'landing-compare',
+    alt: 'Three runs compared side by side, with the fields that differ highlighted',
   },
   {
-    n: '03',
-    title: 'Understand the results',
-    body: 'Compare runs side by side to see exactly which condition or protocol version changed. A completeness check tells you what is still undocumented.',
+    title: 'Catch the gaps before they matter',
+    body: 'Record check lists every run with something missing, by student. Fix it this week, not when a reviewer asks next year.',
+    image: 'landing-check',
+    alt: 'Record check listing what each run is still missing, grouped by researcher',
   },
-  {
-    n: '04',
-    title: 'Generate the research update',
-    body: 'Turn selected experiments into a structured update you edit and export. It is built from the record, with data, your conclusions and AI observations kept visibly apart.',
-  },
-];
-
-/** Illustrative rows for the hero preview. Labelled as an example on the page. */
-const previewRows = [
-  { name: 'Maya Chen', runs: 4, notes: 7, thin: 0, last: 'Today' },
-  { name: 'Diego Alvarez', runs: 2, notes: 1, thin: 2, last: 'Yesterday' },
-  { name: 'Priya Nair', runs: 3, notes: 5, thin: 0, last: 'Tue' },
-  { name: 'Tom Okafor', runs: 0, notes: 0, thin: 1, last: '12 days ago', quiet: true },
 ];
 
 export default async function LandingPage(props: { searchParams?: Promise<{ account?: string }> }) {
@@ -46,7 +40,7 @@ export default async function LandingPage(props: { searchParams?: Promise<{ acco
       <header className="sticky top-0 z-20 border-b border-line bg-bg/85 backdrop-blur">
         <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-6">
           <Link href="/" className="flex items-center gap-2 font-semibold tracking-tight">
-            <span aria-hidden className="h-5 w-5 rounded-md bg-accent" />
+            <LogoMark />
             Labhinge
           </Link>
           <nav className="flex items-center gap-1 text-sm">
@@ -87,108 +81,90 @@ export default async function LandingPage(props: { searchParams?: Promise<{ acco
           </p>
         ) : null}
         {/* Hero */}
-        <section className="mx-auto grid max-w-6xl items-center gap-12 px-6 pb-16 pt-16 sm:pt-24 lg:grid-cols-[1fr_1.05fr]">
-          <div>
-            <h1 className="text-4xl font-semibold leading-[1.1] tracking-tight sm:text-5xl">
-              Know what your lab recorded, and what it left out.
-            </h1>
-            <p className="mt-5 max-w-xl text-lg leading-7 text-muted">
-              Students record each run in one place, in their own words if they like: protocol version, conditions,
-              where the raw data lives, what happened at the bench. You see whose records are thin and who has gone
-              quiet, without opening a single file.
-            </p>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <ButtonLink href={primaryHref}>{primaryLabel}</ButtonLink>
-              <ButtonLink href="/guide" tone="secondary">
-                See the tutorial
-              </ButtonLink>
-            </div>
-            {session ? null : (
-              <p className="mt-4 text-sm text-muted">
-                Your lab already uses Labhinge?{' '}
-                <Link href="/signup#signup-join" className="font-medium text-fg underline underline-offset-2">
-                  Join it with the link they sent you
-                </Link>
-              </p>
-            )}
-          </div>
-          <figure>
-            <div className="overflow-hidden rounded-xl border border-line bg-surface shadow-pop">
-              <div className="flex items-baseline justify-between border-b border-line px-4 py-3">
-                <span className="text-sm font-medium">Your lab this week</span>
-                <span className="text-xs text-muted">3 records need more detail</span>
+        <section className="overflow-hidden border-b border-line">
+          <div className="mx-auto max-w-6xl px-6 pt-16 sm:pt-20">
+            <div className="grid items-end gap-x-16 gap-y-6 lg:grid-cols-[1.25fr_1fr]">
+              <h1 className="text-4xl font-semibold leading-[1.05] tracking-tight sm:text-6xl">
+                Know what your lab recorded, and what it left out.
+              </h1>
+              <div>
+                <p className="text-lg leading-7 text-muted">
+                  Students record each run in one place. You see whose records are thin and who has gone quiet,
+                  without opening a single file.
+                </p>
+                <div className="mt-6 flex flex-wrap gap-3">
+                  <ButtonLink href={primaryHref}>{primaryLabel}</ButtonLink>
+                  <ButtonLink href="/guide" tone="secondary">
+                    See the tutorial
+                  </ButtonLink>
+                </div>
+                {session ? null : (
+                  <p className="mt-4 text-sm text-muted">
+                    Your lab already uses Labhinge?{' '}
+                    <Link href="/signup#signup-join" className="font-medium text-fg underline underline-offset-2">
+                      Join it with the link they sent you
+                    </Link>
+                  </p>
+                )}
               </div>
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b border-line text-left text-xs text-subtle">
-                    <th scope="col" className="px-4 py-2 font-medium">Person</th>
-                    <th scope="col" className="px-2 py-2 text-right font-medium">Runs</th>
-                    <th scope="col" className="hidden px-2 py-2 text-right font-medium sm:table-cell">Notes</th>
-                    <th scope="col" className="px-2 py-2 text-right font-medium">To fill in</th>
-                    <th scope="col" className="px-4 py-2 text-right font-medium">Last recorded</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {previewRows.map((r) => (
-                    <tr key={r.name} className="border-b border-line last:border-0">
-                      <td className="px-4 py-2.5">{r.name}</td>
-                      <td className="px-2 py-2.5 text-right tabular-nums">{r.runs}</td>
-                      <td className="hidden px-2 py-2.5 text-right tabular-nums sm:table-cell">{r.notes}</td>
-                      <td className={`px-2 py-2.5 text-right tabular-nums ${r.thin ? 'font-medium text-warn' : 'text-muted'}`}>{r.thin}</td>
-                      <td className={`px-4 py-2.5 text-right ${r.quiet ? 'font-medium text-warn' : 'text-muted'}`}>{r.last}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
             </div>
-            <figcaption className="mt-3 text-xs text-subtle">
-              The table on Home for whoever runs the lab. Example data.
-            </figcaption>
-          </figure>
+            <Image
+              src="/guide/landing-home.jpg"
+              alt="Home in a demo lab: a table of who recorded what this week and how many records need filling in"
+              width={1280}
+              height={640}
+              unoptimized
+              priority
+              className="mt-12 h-auto w-full rounded-t-lg border border-b-0 border-line shadow-pop"
+            />
+          </div>
         </section>
 
         {/* The problem */}
-        <section className="border-y border-line bg-surface">
-          <div className="mx-auto max-w-6xl px-6 py-16">
-            <div className="grid gap-10 lg:grid-cols-[1fr_1.1fr] lg:gap-16">
-              <div>
-                <h2 className="text-2xl font-semibold tracking-tight">
-                  What changed between run 12 and run 13?
-                </h2>
-                <p className="mt-4 text-sm leading-6 text-muted">
-                  A single study lives across lab notebooks, spreadsheets, instrument exports,
-                  shared drives and slide decks. Six months later that question costs an afternoon,
-                  and the answer is often that nobody wrote it down.
-                </p>
-              </div>
-              <ul className="divide-y divide-line border-y border-line">
-                {[
-                  'Conditions recorded in one place, results in another',
-                  'Protocol versions that only exist in someone’s memory',
-                  'Data files named final_v3_REAL.xlsx',
-                  'Slides rebuilt from scratch every group meeting',
-                ].map((item) => (
-                  <li key={item} className="py-3 text-sm text-muted">
-                    {item}
-                  </li>
-                ))}
-              </ul>
+        <section className="border-b border-line bg-surface">
+          <div className="mx-auto grid max-w-6xl items-center gap-10 px-6 py-20 lg:grid-cols-[1fr_1.15fr] lg:gap-16">
+            <div>
+              <h2 className="text-3xl font-semibold leading-tight tracking-tight">
+                What changed between run 12 and run 13?
+              </h2>
+              <p className="mt-4 leading-7 text-muted">
+                Here, only the temperature. In most labs that answer is split between a notebook, an instrument
+                export and a file called <span className="whitespace-nowrap font-mono text-sm text-fg">final_v3_REAL.xlsx</span>.
+                Six months later it costs an afternoon, and often nobody wrote it down.
+              </p>
             </div>
+            <RunFigure />
           </div>
         </section>
 
         {/* How it works */}
         <section id="how-it-works" className="mx-auto max-w-6xl scroll-mt-16 px-6 py-20">
-          <h2 className="text-2xl font-semibold tracking-tight">How Labhinge works</h2>
-          <ol className="mt-8 grid gap-x-10 gap-y-8 sm:grid-cols-2 lg:grid-cols-4">
+          <h2 className="text-3xl font-semibold tracking-tight">How Labhinge works</h2>
+          <ol className="mt-10">
             {steps.map((step) => (
-              <li key={step.n} className="border-t border-line pt-4">
-                <div className="text-xs font-semibold tabular-nums text-subtle">{step.n}</div>
-                <h3 className="mt-2 font-medium tracking-tight">{step.title}</h3>
-                <p className="mt-2 text-sm leading-6 text-muted">{step.body}</p>
+              <li key={step.title} className="grid gap-x-12 gap-y-5 border-t border-line py-10 lg:grid-cols-[1fr_2fr]">
+                <div>
+                  <h3 className="text-xl font-semibold tracking-tight">{step.title}</h3>
+                  <p className="mt-3 leading-7 text-muted">
+                    {step.body}
+                    {step.withAi && aiConfigured() ? ` ${step.withAi}` : null}
+                  </p>
+                </div>
+                <Image
+                  src={`/guide/${step.image}.jpg`}
+                  alt={step.alt}
+                  width={1040}
+                  height={650}
+                  unoptimized
+                  loading="lazy"
+                  className="h-auto w-full rounded-lg border border-line shadow-card"
+                />
               </li>
             ))}
           </ol>
+          <p className="border-t border-line pt-6 text-muted">
+            Then turn the runs you pick into a research update and export it as PowerPoint for group meeting.
+          </p>
         </section>
 
         {/* Why pay */}
@@ -239,17 +215,17 @@ export default async function LandingPage(props: { searchParams?: Promise<{ acco
         </section>
 
         {/* CTA */}
-        <section className="border-t border-line bg-surface">
+        <section className="bg-accent text-accent-fg">
           <div className="mx-auto flex max-w-6xl flex-col items-start gap-5 px-6 py-16 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <h2 className="text-xl font-semibold tracking-tight">
+              <h2 className="text-2xl font-semibold tracking-tight">
                 Start with one project and one experiment.
               </h2>
-              <p className="mt-1.5 text-sm text-muted">
+              <p className="mt-1.5">
                 Create a workspace for your lab. It takes about a minute.
               </p>
             </div>
-            <ButtonLink href={primaryHref}>{primaryLabel}</ButtonLink>
+            <ButtonLink href={primaryHref} tone="secondary">{primaryLabel}</ButtonLink>
           </div>
         </section>
       </main>

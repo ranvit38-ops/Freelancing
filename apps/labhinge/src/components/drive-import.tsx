@@ -88,7 +88,7 @@ export function DriveImport({
   if (!clientId || !apiKey || !appId) {
     return (
       <p className="text-xs text-subtle">
-        Importing from Google Drive is not switched on for this site yet. Until it is, paste a Drive link on an
+        Importing from Google Drive is coming soon. For now, paste a Drive link on an
         experiment, or download and drop the file here.
       </p>
     );

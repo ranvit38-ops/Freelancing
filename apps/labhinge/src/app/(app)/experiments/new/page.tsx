@@ -84,13 +84,18 @@ export default async function RecordExperimentPage(
     nextExperimentNumber(session, project.id),
   ]);
 
+  const aiReady = await labAiReady(session);
   const keep = searchParams.file ? `&file=${encodeURIComponent(searchParams.file)}` : '';
 
   return (
     <div className="mx-auto max-w-3xl">
       <PageHeader
         title="Record an experiment"
-        description="Say what you did in your own words, or drop your files, and Labhinge fills in the form for you to check. Only the name is required."
+        description={
+          aiReady
+            ? 'Say what you did in your own words, or drop your files, and Labhinge fills in the form for you to check. Only the name is required.'
+            : 'Type it in, or drop your data files and Labhinge fills in what it can read. Only the name is required.'
+        }
       />
 
       {projects.length > 1 && !source ? (
@@ -122,7 +127,7 @@ export default async function RecordExperimentPage(
         projectName={project.name}
         nextNumber={number}
         protocolVersions={protocolVersions}
-        aiConfigured={await labAiReady(session)}
+        aiConfigured={aiReady}
         siblingExperiments={siblings.map((e) => ({ id: e.id, number: e.number, title: e.title }))}
         initialDraft={fromFile?.draft}
         storedFile={fromFile?.file}

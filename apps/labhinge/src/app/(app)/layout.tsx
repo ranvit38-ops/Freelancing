@@ -1,4 +1,5 @@
 import { RememberSignedIn } from '@/components/remember-sign-in';
+import { LogoMark } from '@/components/logo';
 import Link from 'next/link';
 import { labAiReady } from '@/server/ai/access';
 import { NavList, type NavItem } from '@/components/nav';
@@ -142,7 +143,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <details className="group border-b border-line bg-surface lg:hidden">
         <summary className="flex h-14 cursor-pointer list-none items-center justify-between px-4">
           <span className="flex items-center gap-2 font-semibold tracking-tight">
-            <span aria-hidden className="h-5 w-5 rounded-md bg-accent" />
+            <LogoMark />
             Labhinge
           </span>
           <span className="ml-auto mr-3 flex items-center gap-1">
@@ -174,7 +175,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r border-line bg-surface lg:flex">
         <div className="px-6 py-5">
           <Link href="/dashboard" className="flex items-center gap-2 font-semibold tracking-tight">
-            <span aria-hidden className="h-5 w-5 rounded-md bg-accent" />
+            <LogoMark />
             Labhinge
           </Link>
           {workspacePicker}

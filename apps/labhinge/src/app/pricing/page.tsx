@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { LogoMark } from '@/components/logo';
 import { getSession } from '@/server/auth';
 import { Badge, ButtonLink, Card, cx } from '@/components/ui';
 import { PLANS, PLAN_ORDER, TRIAL_DAYS, formatLimitBytes, type PlanId } from '@/lib/plans';
@@ -46,7 +47,7 @@ export default async function PricingPage() {
       <header className="border-b border-line">
         <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-6">
           <Link href="/" className="flex items-center gap-2 font-semibold tracking-tight">
-            <span aria-hidden className="h-5 w-5 rounded-md bg-accent" />
+            <LogoMark />
             Labhinge
           </Link>
           <ButtonLink href={session ? '/dashboard' : '/signup'} size="sm">

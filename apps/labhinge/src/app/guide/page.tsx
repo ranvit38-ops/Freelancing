@@ -1,4 +1,5 @@
 import Image from 'next/image';
+import { LogoMark } from '@/components/logo';
 import Link from 'next/link';
 import { HowItFits } from '@/components/how-it-fits';
 import { ButtonLink } from '@/components/ui';
@@ -51,7 +52,7 @@ const SECTIONS: Section[] = [
     who: 'Everyone',
     title: 'Record an experiment',
     image: 'record',
-    alt: 'The record an experiment form with a box to describe the run, basics, protocol, conditions and original data',
+    alt: 'The record an experiment form with basics, protocol, conditions and original data',
     width: 1280,
     height: 800,
     steps: [
@@ -85,7 +86,7 @@ const SECTIONS: Section[] = [
     image: 'completeness',
     alt: 'The record completeness checklist with documented, incomplete and missing items',
     width: 312,
-    height: 511,
+    height: 507,
     steps: [
       'Every experiment checks itself against six things only the person at the bench can write down: purpose, protocol and version, conditions, raw data and notes.',
       'Results and conclusions are optional and not checked: analysis usually happens in your own code and reports.',
@@ -236,7 +237,7 @@ const SECTIONS: Section[] = [
     image: 'compare',
     alt: 'A comparison table highlighting which fields differ between runs',
     width: 976,
-    height: 800,
+    height: 1277,
     steps: [
       'In a project, open Compare and pick two to six runs.',
       'The table highlights every field that differs: conditions, protocol version, results. It answers “what did we change between run 12 and run 13?”.',
@@ -275,7 +276,7 @@ export default async function GuidePage() {
       <header className="sticky top-0 z-20 border-b border-line bg-bg/85 backdrop-blur">
         <div className="mx-auto flex h-14 max-w-5xl items-center justify-between px-4 sm:px-6">
           <Link href="/" className="flex items-center gap-2 font-semibold tracking-tight">
-            <span aria-hidden className="h-5 w-5 rounded-md bg-accent" />
+            <LogoMark />
             Labhinge
           </Link>
           <nav className="flex items-center gap-1 text-sm">

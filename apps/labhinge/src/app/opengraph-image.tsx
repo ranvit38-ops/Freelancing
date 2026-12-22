@@ -21,8 +21,9 @@ export default function OpengraphImage() {
         <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', width: 560 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 16, fontSize: 34, fontWeight: 600 }}>
             <svg width="44" height="44" viewBox="0 0 32 32">
-              <rect width="32" height="32" rx="7" fill="#254ea8" />
-              <path d="M11 8v15h11" fill="none" stroke="#fff" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />
+              <rect width="32" height="32" rx="7" fill="#1d4ed8" />
+              <path d="M11 7v10.5M15.5 22H24" fill="none" stroke="#fff" strokeWidth="3.4" strokeLinecap="round" />
+              <circle cx="11" cy="22" r="3.2" fill="none" stroke="#fff" strokeWidth="2.6" />
             </svg>
             Labhinge
           </div>

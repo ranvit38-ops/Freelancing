@@ -345,7 +345,7 @@ export function LabBotPanel({
   // Out of the way of clicks, and hidden in Chat, where it would cover messages.
   if (!configured) {
     return inChat ? null : (
-      <p className="pointer-events-none fixed bottom-5 right-5 z-30 rounded-full border border-line bg-surface px-4 py-2 text-sm text-muted shadow-card">
+      <p data-labbot-launcher className="pointer-events-none fixed bottom-5 right-5 z-30 rounded-full border border-line bg-surface px-4 py-2 text-sm text-muted shadow-card">
         LabBot: coming soon
       </p>
     );

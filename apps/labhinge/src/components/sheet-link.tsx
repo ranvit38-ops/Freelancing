@@ -50,7 +50,7 @@ export function SheetLink({ experimentId, drive }: { experimentId: string; drive
   if (!clientId || !apiKey || !appId) {
     return (
       <p className="text-xs text-subtle">
-        Linking Google Sheets is not switched on for this site yet. Until it is, paste the Sheet&rsquo;s link below to
+        Linking Google Sheets is coming soon. For now, paste the Sheet&rsquo;s link below to
         edit it here, or download it as .xlsx and drop it above.
       </p>
     );
