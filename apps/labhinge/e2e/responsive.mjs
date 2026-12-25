@@ -58,7 +58,7 @@ const experimentHrefs = await page
 const experiment = experimentHrefs.find((h) => h.split('/')[2] !== 'new');
 
 const routes = [
-  '/', '/pricing', '/privacy',
+  '/', '/pricing', '/about', '/contact', '/privacy',
   '/dashboard', '/team', '/projects', '/experiments', '/actions', '/files',
   '/samples', '/inventory', '/protocols', '/updates', '/search', '/settings', '/billing',
   project,

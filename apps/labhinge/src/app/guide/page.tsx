@@ -8,6 +8,7 @@ import { getSession } from '@/server/auth';
 export const metadata = {
   title: 'Tutorial',
   description: 'Every part of Labhinge, page by page, with screenshots: for professors, students and new lab members.',
+  alternates: { canonical: '/guide' },
 };
 
 type Who = 'Everyone' | 'Professors and admins' | 'New members';

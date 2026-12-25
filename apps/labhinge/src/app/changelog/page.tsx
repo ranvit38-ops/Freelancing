@@ -4,6 +4,7 @@ import { byMonth } from '@/lib/changelog';
 export const metadata = {
   title: "What's new",
   description: 'What changed in Labhinge, newest first.',
+  alternates: { canonical: '/changelog' },
 };
 
 /** Public: what changed, month by month, for labs deciding whether to try it and labs already in it. */

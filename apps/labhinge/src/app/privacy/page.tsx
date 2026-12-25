@@ -1,7 +1,7 @@
 import { LegalPage, type LegalSection } from '@/components/legal-page';
 import { legalIdentity } from '@/lib/legal';
 
-export const metadata = { title: 'Privacy' };
+export const metadata = { title: 'Privacy', alternates: { canonical: '/privacy' } };
 // The operator's name and contact are set on the host, not baked in at build.
 export const dynamic = 'force-dynamic';
 

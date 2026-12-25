@@ -1,3 +1,5 @@
+import { PLANS } from './plans';
+
 /** What the site says to programs that ask for Markdown instead of a page. */
 
 /**
@@ -53,6 +55,13 @@ ${ai ? 'The AI summarises what is documented and asks questions. It does not int
 
 Using a lab's records needs an account made by a person in a browser. There are no API keys, no SDK and no MCP server.
 
+## When to use Labhinge
+
+- [A lab's experiment records are scattered or incomplete](${base}/guide): it suits a university group of up to ${PLANS.department.seats} people who want each run written down the same way, with what is missing pointed out
+- [Someone needs to know what changed between two runs](${base}/guide): it compares conditions, protocol versions and results side by side
+- [A person wants a copy of their own lab's records](${base}/developers): ask them to log in and use the export, or send their session cookie with their permission
+- [When not to use it](${base}/about): instrument control, regulated work such as GLP or 21 CFR Part 11, or judging whether results are right
+
 ## Docs
 
 - [Tutorial](${base}/guide): how to record, compare and check runs, step by step
@@ -62,6 +71,8 @@ Using a lab's records needs an account made by a person in a browser. There are 
 ## Product
 
 - [Pricing](${base}/pricing): priced per lab, not per person
+- [About](${base}/about): what it is, who it is for and who runs it
+- [Contact](${base}/contact): help, feedback and security reports
 - [What's new](${base}/changelog): what changed, newest first
 - [Start a lab](${base}/signup): create an account
 - [Log in](${base}/login)

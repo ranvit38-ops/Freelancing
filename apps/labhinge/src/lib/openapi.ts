@@ -206,7 +206,7 @@ export function openApiSpec(baseUrl: string) {
       title: 'Labhinge API',
       version: '1.0.0',
       description:
-        'Read-only addresses for downloading a lab’s own records from Labhinge. They use the same login as the website: log in with a browser at /login and send the session cookie. There are no API keys, and there is no OAuth, SDK, command line tool, MCP server or webhooks for customers. An account in several labs reads the one last selected on the website. Errors are JSON with error, code and hint, except where a response says otherwise. That includes 405 for a method an address does not take and 500 for an unexpected failure.',
+        'Read-only addresses for downloading a lab’s own records from Labhinge. They use the same login as the website: log in with a browser at /login and send the session cookie. There are no API keys, and there is no OAuth, SDK, command line tool, MCP server or webhooks for customers. An account in several labs reads the one last selected on the website. There is one version of this API and its address carries no version number; changes to it are listed at /changelog. Errors are JSON with error, code and hint, except where a response says otherwise. That includes 405 for a method an address does not take and 500 for an unexpected failure.',
     },
     servers: [{ url: baseUrl }],
     security: [{ sessionCookie: [] as string[] }],

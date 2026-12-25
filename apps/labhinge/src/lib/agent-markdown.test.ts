@@ -23,6 +23,7 @@ describe('the Markdown pages', () => {
     expect(md).toContain('(https://lab.test/openapi.json)');
     expect(md.match(/\]\((?!https:\/\/lab\.test)/)).toBeNull();
     expect(md).toContain('coming soon');
+    expect(md).toContain('## When to use Labhinge');
     expect(homeMarkdown('https://lab.test', true)).not.toContain('coming soon');
   });
   it('explain a 404 and say where to go', () => {

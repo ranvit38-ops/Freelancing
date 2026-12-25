@@ -9,6 +9,7 @@ import { WhyNotFree } from '@/components/why-not-free';
 export const metadata = {
   title: 'Pricing',
   description: 'Labhinge is priced per lab, not per person. Free to try, no card required.',
+  alternates: { canonical: '/pricing' },
 };
 
 const ROWS: { label: string; value: (id: PlanId) => string }[] = [

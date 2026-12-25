@@ -6,7 +6,11 @@ import { RunFigure } from '@/components/run-figure';
 import { WhyNotFree } from '@/components/why-not-free';
 import { STEPS } from '@/lib/agent-markdown';
 import { aiConfigured } from '@/lib/env';
+import { siteUrl } from '@/lib/site-url';
+import { productJsonLd } from '@/lib/structured-data';
 import { getSession } from '@/server/auth';
+
+export const metadata = { alternates: { canonical: '/' } };
 
 export default async function LandingPage(props: { searchParams?: Promise<{ account?: string }> }) {
   const searchParams = await props.searchParams;
@@ -16,6 +20,7 @@ export default async function LandingPage(props: { searchParams?: Promise<{ acco
 
   return (
     <div className="bg-bg">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: productJsonLd(siteUrl()) }} />
       <header className="sticky top-0 z-20 border-b border-line bg-bg/85 backdrop-blur">
         <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-6">
           <Link href="/" className="flex items-center gap-2 font-semibold tracking-tight">
@@ -213,6 +218,12 @@ export default async function LandingPage(props: { searchParams?: Promise<{ acco
         <div className="mx-auto flex max-w-6xl flex-col gap-2 px-6 py-8 text-sm text-muted sm:flex-row sm:items-center sm:justify-between">
           <span>Labhinge. A research workflow system for labs.</span>
           <span className="flex flex-wrap items-center gap-x-4 gap-y-1 text-subtle">
+            <Link href="/about" className="underline underline-offset-2 hover:text-fg">
+              About
+            </Link>
+            <Link href="/contact" className="underline underline-offset-2 hover:text-fg">
+              Contact
+            </Link>
             <Link href="/terms" className="underline underline-offset-2 hover:text-fg">
               Terms
             </Link>

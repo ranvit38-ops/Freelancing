@@ -191,7 +191,7 @@ if (!fakesUp) console.log('  (fakes not running: AI and email steps will fail. S
 // ── 1. public pages ───────────────────────────────────────────────────────
 
 console.log('Public pages');
-for (const path of ['/', '/pricing', '/privacy', '/terms', '/guide', '/changelog', '/developers', '/login', '/signup', '/forgot-password']) {
+for (const path of ['/', '/pricing', '/about', '/contact', '/privacy', '/terms', '/guide', '/changelog', '/developers', '/login', '/signup', '/forgot-password']) {
   await step(`${path} renders`, async () => {
     const r = await pi.page.goto(BASE + path);
     assert(r.status() === 200, `status ${r.status()}`);
@@ -1989,7 +1989,7 @@ await step('every page passes an automated accessibility check (WCAG 2.1 AA), li
   const found = [];
   for (const scheme of ['light', 'dark']) {
     for (const [page, paths] of [
-      [visitor, ['/', '/pricing', '/terms', '/privacy', '/guide', '/changelog', '/developers', '/signup', '/login', '/forgot-password']],
+      [visitor, ['/', '/pricing', '/about', '/contact', '/terms', '/privacy', '/guide', '/changelog', '/developers', '/signup', '/login', '/forgot-password']],
       [P, everyPage()],
     ]) {
       // Reduced motion: a fade-in caught half-way reads as low contrast, which

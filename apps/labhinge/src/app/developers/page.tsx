@@ -9,6 +9,7 @@ export const dynamic = 'force-dynamic';
 export const metadata = {
   title: 'API documentation',
   description: 'The read-only Labhinge API: how to sign in, the endpoints for downloading a lab’s own records, and the error format.',
+  alternates: { canonical: '/developers' },
 };
 
 const link = 'text-accent underline underline-offset-2';
@@ -33,6 +34,13 @@ export default function DevelopersPage() {
         <p className="mt-3 text-sm leading-6 text-muted">
           These are the addresses behind the download buttons and the calendar link on the site. They read records and
           never change them. There are no API keys, and there is no OAuth, SDK, command line tool, MCP server or webhooks.
+        </p>
+        <p className="mt-3 text-sm leading-6 text-muted">
+          There is one version, with no version number in the address. Changes are listed in{' '}
+          <Link href="/changelog" className={link}>
+            What&rsquo;s new
+          </Link>
+          .
         </p>
         <p className="mt-3 text-sm leading-6 text-muted">
           The same list for programs is at{' '}
