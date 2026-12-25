@@ -9,15 +9,15 @@ import { prefersMarkdown } from '@/lib/agent-markdown';
  * Only on record pages, and the header is always overwritten here, never
  * taken from the request as sent.
  *
- * The front page also answers in Markdown when a program asks for it. Both
- * answers say Vary: Accept, so no cache hands one to someone who wanted the other.
- * (Outside Vercel, Next drops it from the HTML page, which is no-store anyway.)
+ * The front page also answers in Markdown when a program asks for it. That
+ * answer says Vary: Accept. Next overwrites Vary on the HTML page, which is
+ * no-store, so no cache can hand one to someone who wanted the other.
  */
 export function proxy(request: NextRequest) {
   if (request.nextUrl.pathname === '/') {
     return prefersMarkdown(request.headers.get('accept'))
       ? NextResponse.rewrite(new URL('/llms.txt', request.url))
-      : NextResponse.next({ headers: { Vary: 'Accept' } });
+      : NextResponse.next();
   }
   const headers = new Headers(request.headers);
   headers.set('x-labhinge-path', request.nextUrl.pathname + request.nextUrl.search);
