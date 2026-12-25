@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { apiError } from '@/lib/api-error';
 import { getSession } from '@/server/auth';
 import { NotFoundInWorkspaceError } from '@/server/authz';
 import { getFileForDownload } from '@/server/queries';
@@ -30,14 +31,14 @@ const RENDERABLE = new Set([
 export async function GET(request: Request, props: { params: Promise<{ fileId: string }> }) {
   const params = await props.params;
   const session = await getSession();
-  if (!session) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 });
+  if (!session) return apiError(401, 'Not authenticated');
 
   try {
     const file = await getFileForDownload(session, params.fileId);
     // Links have no bytes of their own, send the viewer to the source.
     if (!file.storageKey) {
       if (!file.sourceUrl) {
-        return NextResponse.json({ error: 'This attachment has no content' }, { status: 404 });
+        return apiError(404, 'This attachment has no content', { hint: 'Nothing is stored for this attachment. Upload the file again.' });
       }
       // Re-check the scheme at redirect time. The URL was validated on the way
       // in, but a redirect to attacker-chosen content is worth guarding twice.
@@ -45,10 +46,10 @@ export async function GET(request: Request, props: { params: Promise<{ fileId: s
       try {
         target = new URL(file.sourceUrl);
       } catch {
-        return NextResponse.json({ error: 'This attachment has an unusable link' }, { status: 400 });
+        return apiError(400, 'This attachment has an unusable link', { hint: 'The saved link is not a valid http or https address. Add the attachment again with a working link.' });
       }
       if (target.protocol !== 'https:' && target.protocol !== 'http:') {
-        return NextResponse.json({ error: 'This attachment has an unusable link' }, { status: 400 });
+        return apiError(400, 'This attachment has an unusable link', { hint: 'The saved link is not a valid http or https address. Add the attachment again with a working link.' });
       }
       return NextResponse.redirect(target.toString(), 302);
     }
@@ -80,7 +81,7 @@ export async function GET(request: Request, props: { params: Promise<{ fileId: s
     });
   } catch (error) {
     if (error instanceof NotFoundInWorkspaceError) {
-      return NextResponse.json({ error: error.message }, { status: 404 });
+      return apiError(404, error.message);
     }
     // Opened from a link in the browser, so a readable page beats raw JSON.
     if (error instanceof FileGoneError) {

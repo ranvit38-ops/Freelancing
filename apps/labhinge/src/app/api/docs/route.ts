@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { apiError } from '@/lib/api-error';
 import { getSession } from '@/server/auth';
 import { createDocument } from '@/server/documents';
 import { blockedReason } from '@/server/paywall';
@@ -12,9 +13,9 @@ export const runtime = 'nodejs';
  */
 export async function POST(request: Request) {
   const session = await getSession();
-  if (!session) return NextResponse.json({ error: 'Sign in again.' }, { status: 401 });
+  if (!session) return apiError(401, 'Sign in again.');
   const blocked = await blockedReason(session, 'upload');
-  if (blocked) return NextResponse.json({ error: blocked }, { status: 402 });
+  if (blocked) return apiError(402, blocked);
 
   const body = (await request.json().catch(() => ({}))) as { title?: unknown; body?: unknown; private?: unknown };
   const id = await createDocument(session, {

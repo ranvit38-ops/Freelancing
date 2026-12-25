@@ -4,30 +4,9 @@ import { LogoMark } from '@/components/logo';
 import { ButtonLink } from '@/components/ui';
 import { RunFigure } from '@/components/run-figure';
 import { WhyNotFree } from '@/components/why-not-free';
+import { STEPS } from '@/lib/agent-markdown';
 import { aiConfigured } from '@/lib/env';
 import { getSession } from '@/server/auth';
-
-const steps = [
-  {
-    title: 'Record the run while it is fresh',
-    body: 'Purpose, protocol version, conditions, where the raw data lives, and what happened at the bench. One screen, and only the name is required.',
-    withAi: 'Describe it in your own words and the form fills itself in for you to check.',
-    image: 'landing-record',
-    alt: 'The form for recording an experiment in a demo lab',
-  },
-  {
-    title: 'See exactly what changed',
-    body: 'Put runs side by side. Every condition, protocol version and result that differs is marked, and anything nobody wrote down says so.',
-    image: 'landing-compare',
-    alt: 'Three runs compared side by side, with the fields that differ highlighted',
-  },
-  {
-    title: 'Catch the gaps before they matter',
-    body: 'Record check lists every run with something missing, by student. Fix it this week, not when a reviewer asks next year.',
-    image: 'landing-check',
-    alt: 'Record check listing what each run is still missing, grouped by researcher',
-  },
-];
 
 export default async function LandingPage(props: { searchParams?: Promise<{ account?: string }> }) {
   const searchParams = await props.searchParams;
@@ -141,7 +120,7 @@ export default async function LandingPage(props: { searchParams?: Promise<{ acco
         <section id="how-it-works" className="mx-auto max-w-6xl scroll-mt-16 px-6 py-20">
           <h2 className="text-3xl font-semibold tracking-tight">How Labhinge works</h2>
           <ol className="mt-10">
-            {steps.map((step) => (
+            {STEPS.map((step) => (
               <li key={step.title} className="grid gap-x-12 gap-y-5 border-t border-line py-10 lg:grid-cols-[1fr_2fr]">
                 <div>
                   <h3 className="text-xl font-semibold tracking-tight">{step.title}</h3>
@@ -245,6 +224,9 @@ export default async function LandingPage(props: { searchParams?: Promise<{ acco
             </Link>
             <Link href="/changelog" className="underline underline-offset-2 hover:text-fg">
               What&rsquo;s new
+            </Link>
+            <Link href="/developers" className="underline underline-offset-2 hover:text-fg">
+              API
             </Link>
             <a href="/third-party-notices.txt" className="underline underline-offset-2 hover:text-fg">
               Open-source licences

@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { apiError } from '@/lib/api-error';
 import { getSession } from '@/server/auth';
 import { featureNotIncluded, hasFeature } from '@/server/paywall';
 import { NotFoundInWorkspaceError } from '@/server/not-found';
@@ -14,15 +15,12 @@ export const runtime = 'nodejs';
 export async function GET(_request: Request, props: { params: Promise<{ updateId: string }> }) {
   const params = await props.params;
   const session = await getSession();
-  if (!session) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 });
+  if (!session) return apiError(401, 'Not authenticated');
 
   // The pricing page says PowerPoint export starts at Lab. A download URL
   // anyone can paste is not gated by hiding the button.
   if (!(await hasFeature(session, 'pptxExport'))) {
-    return NextResponse.json(
-      { error: featureNotIncluded('PowerPoint export') },
-      { status: 402 },
-    );
+    return apiError(402, featureNotIncluded('PowerPoint export'));
   }
 
   try {
@@ -68,7 +66,7 @@ export async function GET(_request: Request, props: { params: Promise<{ updateId
     });
   } catch (error) {
     if (error instanceof NotFoundInWorkspaceError) {
-      return NextResponse.json({ error: error.message }, { status: 404 });
+      return apiError(404, error.message);
     }
     throw error;
   }

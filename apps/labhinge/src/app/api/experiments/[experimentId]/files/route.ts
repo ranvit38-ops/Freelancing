@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
+import { apiError } from '@/lib/api-error';
 import { getSession } from '@/server/auth';
 import { NotFoundInWorkspaceError } from '@/server/authz';
 import { blockedReason } from '@/server/paywall';
@@ -12,15 +13,15 @@ export const runtime = 'nodejs';
 export async function POST(request: Request, props: { params: Promise<{ experimentId: string }> }) {
   const params = await props.params;
   const session = await getSession();
-  if (!session) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 });
+  if (!session) return apiError(401, 'Not authenticated');
 
   const blocked = await blockedReason(session, 'upload');
-  if (blocked) return NextResponse.json({ error: blocked }, { status: 402 });
+  if (blocked) return apiError(402, blocked);
 
   const form = await request.formData();
   const file = form.get('file');
   if (!(file instanceof File) || file.size === 0) {
-    return NextResponse.json({ error: 'Choose a file to upload.' }, { status: 400 });
+    return apiError(400, 'Choose a file to upload.');
   }
 
   try {
@@ -32,10 +33,17 @@ export async function POST(request: Request, props: { params: Promise<{ experime
     return NextResponse.json(stored);
   } catch (error) {
     if (error instanceof UploadRejected) {
-      return NextResponse.json({ error: error.message }, { status: error.status });
+      return apiError(error.status, error.message, {
+        hint:
+          error.status === 507
+            ? 'Delete files the lab no longer needs, or ask whoever runs the site to add storage.'
+            : error.status === 415
+              ? 'Send a common format such as PDF, CSV, XLSX or PNG, and check that its contents match its extension.'
+              : undefined,
+      });
     }
     if (error instanceof NotFoundInWorkspaceError) {
-      return NextResponse.json({ error: error.message }, { status: 404 });
+      return apiError(404, error.message);
     }
     throw error;
   }

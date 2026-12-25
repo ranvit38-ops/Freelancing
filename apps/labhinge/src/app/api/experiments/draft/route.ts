@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { apiError } from '@/lib/api-error';
 import { getSession } from '@/server/auth';
 import { blockedReason } from '@/server/paywall';
 import { extensionOf, isAllowedUpload, maxBytesFor } from '@/server/storage';
@@ -23,17 +24,17 @@ const MAX_FILES = 12;
  */
 export async function POST(request: Request) {
   const session = await getSession();
-  if (!session) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 });
+  if (!session) return apiError(401, 'Not authenticated');
 
   // Reading files is the first half of creating an experiment, so a workspace
   // that cannot create one should not be invited to start.
   const blocked = await blockedReason(session, 'experiment');
-  if (blocked) return NextResponse.json({ error: blocked }, { status: 402 });
+  if (blocked) return apiError(402, blocked);
 
   const form = await request.formData();
   const files = form.getAll('files').filter((f): f is File => f instanceof File && f.size > 0);
   if (files.length === 0) {
-    return NextResponse.json({ error: 'Drop at least one file.' }, { status: 400 });
+    return apiError(400, 'Drop at least one file.');
   }
 
   const inputs: DraftInput[] = [];

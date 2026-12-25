@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { apiError } from '@/lib/api-error';
 import { buildIcs } from '@/lib/ics';
 import { todayIso } from '@/lib/tasks';
 import { publicBaseUrl } from '@/server/mailer';
@@ -18,7 +19,7 @@ export async function GET(request: Request, props: { params: Promise<{ token: st
   const params = await props.params;
   const token = params.token.replace(/\.ics$/, '');
   const feed = await calendarFeed(token, todayIso());
-  if (!feed) return new NextResponse('This calendar link has been replaced or switched off.', { status: 404 });
+  if (!feed) return apiError(404, 'This calendar link has been replaced or switched off.', { hint: 'Copy a new link from the Calendar page in Labhinge and subscribe to that one.' });
 
   const host = new URL(publicBaseUrl() ?? request.url).host;
   const body = buildIcs({

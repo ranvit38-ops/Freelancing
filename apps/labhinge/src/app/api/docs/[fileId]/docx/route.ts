@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { apiError } from '@/lib/api-error';
 import { markdownToDocx } from '@/lib/docx';
 import { getSession } from '@/server/auth';
 import { readDocument } from '@/server/documents';
@@ -10,7 +11,7 @@ export const runtime = 'nodejs';
 export async function GET(_request: Request, props: { params: Promise<{ fileId: string }> }) {
   const params = await props.params;
   const session = await getSession();
-  if (!session) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 });
+  if (!session) return apiError(401, 'Not authenticated');
   try {
     const doc = await readDocument(session, params.fileId);
     const bytes = await markdownToDocx(doc.title, doc.body);
@@ -23,7 +24,7 @@ export async function GET(_request: Request, props: { params: Promise<{ fileId: 
       },
     });
   } catch (error) {
-    if (error instanceof NotFoundInWorkspaceError) return NextResponse.json({ error: error.message }, { status: 404 });
+    if (error instanceof NotFoundInWorkspaceError) return apiError(404, error.message);
     throw error;
   }
 }

@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
+import { apiError } from '@/lib/api-error';
 import { rateLimit } from '@/server/limits';
 import { getSession } from '@/server/auth';
 import { driveConfigured, refreshSheet } from '@/server/drive-import';
@@ -12,27 +13,31 @@ export const runtime = 'nodejs';
 /** Copies a linked Google Sheet again and updates the datasets read from it. */
 export async function POST(request: Request) {
   const session = await getSession();
-  if (!session) return NextResponse.json({ error: 'Sign in again.' }, { status: 401 });
+  if (!session) return apiError(401, 'Sign in again.');
   if (!driveConfigured()) {
-    return NextResponse.json({ error: 'Google Sheets is not switched on for this site yet.' }, { status: 503 });
+    return apiError(503, 'Google Sheets is not switched on for this site yet.');
   }
   const blocked = await blockedReason(session, 'upload');
-  if (blocked) return NextResponse.json({ error: blocked }, { status: 402 });
+  if (blocked) return apiError(402, blocked);
   const limit = await rateLimit(`drive:${session.userId}`, { limit: 10, windowMs: 60_000 });
-  if (!limit.ok) return NextResponse.json({ error: `Try again in ${limit.retryAfterSec} seconds.` }, { status: 429 });
+  if (!limit.ok) return apiError(429, `Try again in ${limit.retryAfterSec} seconds.`);
 
   const body = (await request.json().catch(() => ({}))) as { accessToken?: unknown; fileId?: unknown };
   if (typeof body.accessToken !== 'string' || !body.accessToken) {
-    return NextResponse.json({ error: 'Google did not hand over access. Try again.' }, { status: 400 });
+    return apiError(400, 'Google did not hand over access. Try again.');
   }
-  if (typeof body.fileId !== 'string') return NextResponse.json({ error: 'Which Sheet?' }, { status: 400 });
+  if (typeof body.fileId !== 'string') return apiError(400, 'Which Sheet?');
   try {
     const result = await refreshSheet(session, body.fileId, body.accessToken);
     revalidatePath('/', 'layout');
     return NextResponse.json(result);
   } catch (error) {
-    if (error instanceof UploadRejected) return NextResponse.json({ error: error.message }, { status: error.status });
-    if (error instanceof NotFoundInWorkspaceError) return NextResponse.json({ error: error.message }, { status: 404 });
+    if (error instanceof UploadRejected) {
+      return apiError(error.status, error.message, {
+        hint: error.status === 507 ? 'Delete files the lab no longer needs, or ask whoever runs the site to add storage.' : undefined,
+      });
+    }
+    if (error instanceof NotFoundInWorkspaceError) return apiError(404, error.message);
     throw error;
   }
 }

@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
+import { apiError } from '@/lib/api-error';
 import { getSession } from '@/server/auth';
 import { saveDocument } from '@/server/documents';
 import { NotFoundInWorkspaceError } from '@/server/not-found';
@@ -12,15 +13,15 @@ export const runtime = 'nodejs';
 export async function PUT(request: Request, props: { params: Promise<{ fileId: string }> }) {
   const params = await props.params;
   const session = await getSession();
-  if (!session) return NextResponse.json({ error: 'Sign in again. Your text is still on screen.' }, { status: 401 });
+  if (!session) return apiError(401, 'Sign in again. Your text is still on screen.');
   const blocked = await blockedReason(session);
-  if (blocked) return NextResponse.json({ error: blocked }, { status: 402 });
+  if (blocked) return apiError(402, blocked);
 
   const body = (await request.json().catch(() => null)) as
     | { title?: unknown; body?: unknown; baseUpdatedAt?: unknown }
     | null;
   if (!body || typeof body.body !== 'string') {
-    return NextResponse.json({ error: 'Nothing to save.' }, { status: 400 });
+    return apiError(400, 'Nothing to save.');
   }
   try {
     const saved = await saveDocument(session, params.fileId, {
@@ -31,9 +32,9 @@ export async function PUT(request: Request, props: { params: Promise<{ fileId: s
     revalidatePath('/files');
     return NextResponse.json(saved);
   } catch (error) {
-    if (error instanceof DocumentConflictError) return NextResponse.json({ error: error.message }, { status: 409 });
+    if (error instanceof DocumentConflictError) return apiError(409, error.message);
     if (error instanceof NotFoundInWorkspaceError) {
-      return NextResponse.json({ error: 'This document no longer exists, or it is not shared with you.' }, { status: 404 });
+      return apiError(404, 'This document no longer exists, or it is not shared with you.');
     }
     throw error;
   }

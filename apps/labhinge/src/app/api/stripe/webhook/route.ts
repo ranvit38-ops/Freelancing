@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import type Stripe from 'stripe';
+import { apiError } from '@/lib/api-error';
 import { claimBillingEvent } from '@/server/queries';
 import { getStripeSubscription, verifyWebhook } from '@/server/stripe';
 import { storeSubscription } from '@/server/billing-sync';
@@ -36,7 +37,7 @@ function subscriptionIdOf(event: Stripe.Event): string | null {
 
 export async function POST(request: Request) {
   if (!process.env.STRIPE_WEBHOOK_SECRET) {
-    return NextResponse.json({ error: 'Webhook not configured' }, { status: 503 });
+    return apiError(503, 'Webhook not configured', { hint: 'Whoever runs the site sets STRIPE_WEBHOOK_SECRET to this endpoint’s signing secret from Stripe.' });
   }
   const raw = await request.text();
   let event: Stripe.Event;
@@ -44,7 +45,7 @@ export async function POST(request: Request) {
     event = verifyWebhook(raw, request.headers.get('stripe-signature'));
   } catch {
     // Never log the body: it is unverified and attacker-controlled.
-    return NextResponse.json({ error: 'Invalid signature' }, { status: 400 });
+    return apiError(400, 'Invalid signature', { hint: 'Only Stripe can call this. If Stripe did, check that STRIPE_WEBHOOK_SECRET matches this endpoint’s signing secret.' });
   }
   if (!SUBSCRIPTION_EVENTS.has(event.type)) return NextResponse.json({ received: true, ignored: true });
   const subscriptionId = subscriptionIdOf(event);
@@ -58,7 +59,7 @@ export async function POST(request: Request) {
   } catch (error) {
     // A 500 makes Stripe retry later.
     console.error(`[labhinge] Stripe webhook ${event.type} handling failed`, (error as Error).message);
-    return NextResponse.json({ error: 'Handler failed' }, { status: 500 });
+    return apiError(500, 'Handler failed');
   }
   return NextResponse.json({ received: true });
 }

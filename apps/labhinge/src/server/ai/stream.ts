@@ -1,5 +1,5 @@
 import Anthropic from '@anthropic-ai/sdk';
-import { NextResponse } from 'next/server';
+import { apiError } from '@/lib/api-error';
 import { acceptsEffort, withGuard } from './client';
 
 /**
@@ -23,10 +23,7 @@ export async function streamAnswer(input: {
 }): Promise<Response> {
   const apiKey = input.apiKey ?? process.env.ANTHROPIC_API_KEY;
   if (!apiKey) {
-    return NextResponse.json(
-      { error: 'LabBot is not switched on for this site yet. It needs ANTHROPIC_API_KEY set on the server.' },
-      { status: 503 },
-    );
+    return apiError(503, 'LabBot is not switched on for this site yet. It needs ANTHROPIC_API_KEY set on the server.');
   }
   const client = new Anthropic({ apiKey, timeout: 60_000, maxRetries: 1 });
   const stream = client.messages.stream({
@@ -52,7 +49,7 @@ export async function streamAnswer(input: {
       }
     }
   } catch (error) {
-    return NextResponse.json({ error: explainModelError(error, Boolean(input.apiKey)) }, { status: 502 });
+    return apiError(502, explainModelError(error, Boolean(input.apiKey)));
   }
   await input.onStart?.().catch(() => {});
 

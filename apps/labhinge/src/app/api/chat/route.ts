@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
+import { apiError } from '@/lib/api-error';
 import { getSession, type SessionContext } from '@/server/auth';
 import { NotFoundInWorkspaceError } from '@/server/not-found';
 import { blockedReason, hasFeature } from '@/server/paywall';
@@ -33,22 +34,22 @@ function channelFrom(value: string | null): Channel | null {
   return UUID.test(value) ? { projectId: value } : null;
 }
 
-async function gate(): Promise<SessionContext | NextResponse> {
+async function gate(): Promise<SessionContext | Response> {
   const session = await getSession();
   if (!session) {
-    return NextResponse.json({ error: 'You have been signed out. Log in again to keep chatting.' }, { status: 401, headers: NO_STORE });
+    return apiError(401, 'You have been signed out. Log in again to keep chatting.', { headers: NO_STORE });
   }
   if (!(await hasFeature(session, 'discussion'))) {
-    return NextResponse.json({ error: 'Chat is not included in this lab’s plan.' }, { status: 403, headers: NO_STORE });
+    return apiError(403, 'Chat is not included in this lab’s plan.', { hint: 'An owner can change the plan at /billing.', headers: NO_STORE });
   }
   return session;
 }
 
 export async function GET(request: Request) {
   const session = await gate();
-  if (session instanceof NextResponse) return session;
+  if (session instanceof Response) return session;
   const channel = channelFrom(new URL(request.url).searchParams.get('c'));
-  if (!channel) return NextResponse.json({ error: 'That channel does not exist.' }, { status: 404, headers: NO_STORE });
+  if (!channel) return apiError(404, 'That channel does not exist.', { headers: NO_STORE });
   const messages = await q.listDiscussion(session, channel);
   // Reading a direct message is what clears its unread marker.
   if (channel.dmKey) await q.markChannelRead(session, `dm:${channel.dmKey}`);
@@ -57,7 +58,7 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   const session = await gate();
-  if (session instanceof NextResponse) return session;
+  if (session instanceof Response) return session;
 
   const input = (await request.json().catch(() => null)) as {
     channel?: string;
@@ -67,11 +68,11 @@ export async function POST(request: Request) {
   } | null;
   const body = String(input?.body ?? '').trim().slice(0, 10_000);
   const channel = channelFrom(input?.channel ?? null);
-  if (!input || !channel) return NextResponse.json({ error: 'That channel does not exist.' }, { status: 400, headers: NO_STORE });
-  if (!body) return NextResponse.json({ error: 'Type a message first.' }, { status: 400, headers: NO_STORE });
+  if (!input || !channel) return apiError(400, 'That channel does not exist.', { headers: NO_STORE });
+  if (!body) return apiError(400, 'Type a message first.', { headers: NO_STORE });
 
   const blocked = await blockedReason(session);
-  if (blocked) return NextResponse.json({ error: blocked }, { status: 402, headers: NO_STORE });
+  if (blocked) return apiError(402, blocked, { headers: NO_STORE });
 
   try {
     const id = await q.postMessage(session, {
@@ -91,7 +92,7 @@ export async function POST(request: Request) {
           : error.message.startsWith('Conversation')
             ? 'You can only message people who are in this lab.'
             : 'This channel no longer exists. Its project may have been deleted.';
-      return NextResponse.json({ error: what }, { status: 404, headers: NO_STORE });
+      return apiError(404, what, { headers: NO_STORE });
     }
     throw error;
   }
@@ -99,7 +100,7 @@ export async function POST(request: Request) {
 
 export async function DELETE(request: Request) {
   const session = await gate();
-  if (session instanceof NextResponse) return session;
+  if (session instanceof Response) return session;
   const id = new URL(request.url).searchParams.get('id') ?? '';
   try {
     await q.deleteMessage(session, id);

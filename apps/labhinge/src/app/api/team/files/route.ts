@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
+import { apiError } from '@/lib/api-error';
 import { getSession } from '@/server/auth';
 import { blockedReason } from '@/server/paywall';
 import * as q from '@/server/queries';
@@ -21,30 +22,22 @@ export const runtime = 'nodejs';
  */
 export async function POST(request: Request) {
   const session = await getSession();
-  if (!session) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 });
+  if (!session) return apiError(401, 'Not authenticated');
 
   const blocked = await blockedReason(session, 'upload');
-  if (blocked) return NextResponse.json({ error: blocked }, { status: 402 });
+  if (blocked) return apiError(402, blocked);
 
   const form = await request.formData();
   const file = form.get('file');
   if (!(file instanceof File) || file.size === 0) {
-    return NextResponse.json({ error: 'Choose a file to share.' }, { status: 400 });
+    return apiError(400, 'Choose a file to share.');
   }
   const cap = maxBytesFor(file.name);
   if (file.size > cap) {
-    return NextResponse.json(
-      {
-        error: `${file.name} is too large. The limit for this kind of file is ${cap / (1024 * 1024)} MB.`,
-      },
-      { status: 413 },
-    );
+    return apiError(413, `${file.name} is too large. The limit for this kind of file is ${cap / (1024 * 1024)} MB.`);
   }
   if (!isAllowedUpload(file.name)) {
-    return NextResponse.json(
-      { error: `${file.name} is not a supported file type.` },
-      { status: 415 },
-    );
+    return apiError(415, `${file.name} is not a supported file type.`, { hint: 'Save the file in a common format such as PDF, CSV, XLSX or PNG and send it again.' });
   }
 
   // Who it is for. From the Files page: everyone, only me, or chosen people,
@@ -54,7 +47,7 @@ export async function POST(request: Request) {
   const dm = String(form.get('dmKey') ?? '');
   const dmPeople = dm ? dmParticipants(dm) : null;
   if (dm && !dmPeople?.includes(session.userId)) {
-    return NextResponse.json({ error: 'That conversation does not exist.' }, { status: 400 });
+    return apiError(400, 'That conversation does not exist.');
   }
   // Uploaded straight into a project's or protocol's folder: those are read by
   // the whole lab, so the file is shared with everyone.
@@ -71,7 +64,7 @@ export async function POST(request: Request) {
     if (projectId) await q.getProject(session, projectId);
     if (protocolId) await q.getProtocolWithVersions(session, protocolId);
   } catch (error) {
-    if (error instanceof NotFoundInWorkspaceError) return NextResponse.json({ error: error.message }, { status: 404 });
+    if (error instanceof NotFoundInWorkspaceError) return apiError(404, error.message);
     throw error;
   }
 
@@ -80,8 +73,8 @@ export async function POST(request: Request) {
   try {
     storageKey = await putFile(session.workspaceId, file.name, bytes);
   } catch (error) {
-    if (error instanceof StorageFullError) return NextResponse.json({ error: error.message }, { status: 507 });
-    if (error instanceof FileRejectedError) return NextResponse.json({ error: error.message }, { status: 415 });
+    if (error instanceof StorageFullError) return apiError(507, error.message, { hint: 'Delete files the lab no longer needs, or ask whoever runs the site to add storage.' });
+    if (error instanceof FileRejectedError) return apiError(415, error.message, { hint: 'Check that the file opens and that its contents match its extension, then send it again.' });
     throw error;
   }
   const fileId = await q.recordFile(session, {

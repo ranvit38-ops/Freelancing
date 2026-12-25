@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server';
+import { apiError } from '@/lib/api-error';
 import { env } from '@/lib/env';
 import { rateLimit } from '@/server/limits';
 import { getSession } from '@/server/auth';
@@ -27,15 +27,15 @@ You are given a document and an instruction. Return the complete revised documen
 export async function POST(request: Request, props: { params: Promise<{ fileId: string }> }) {
   const params = await props.params;
   const session = await getSession();
-  if (!session) return NextResponse.json({ error: 'Sign in again.' }, { status: 401 });
+  if (!session) return apiError(401, 'Sign in again.');
   const access = await aiAccess(session);
-  if (isRefusal(access)) return NextResponse.json({ error: access.error }, { status: access.status });
+  if (isRefusal(access)) return apiError(access.status, access.error);
   const limit = await rateLimit(`labbot:${session.userId}`, { limit: 20, windowMs: 60_000 });
-  if (!limit.ok) return NextResponse.json({ error: `Try again in ${limit.retryAfterSec} seconds.` }, { status: 429 });
+  if (!limit.ok) return apiError(429, `Try again in ${limit.retryAfterSec} seconds.`);
 
   const body = (await request.json().catch(() => ({}))) as { instruction?: unknown; body?: unknown; title?: unknown };
   const instruction = typeof body.instruction === 'string' ? body.instruction.trim().slice(0, 2000) : '';
-  if (instruction.length < 3) return NextResponse.json({ error: 'Say what to change.' }, { status: 400 });
+  if (instruction.length < 3) return apiError(400, 'Say what to change.');
 
   try {
     const doc = await readDocument(session, params.fileId);
@@ -56,7 +56,7 @@ export async function POST(request: Request, props: { params: Promise<{ fileId: 
       ],
     });
   } catch (error) {
-    if (error instanceof NotFoundInWorkspaceError) return NextResponse.json({ error: error.message }, { status: 404 });
+    if (error instanceof NotFoundInWorkspaceError) return apiError(404, error.message);
     throw error;
   }
 }

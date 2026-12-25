@@ -1,3 +1,4 @@
+import { apiError } from '@/lib/api-error';
 import { getSession } from '@/server/auth';
 import { activityCsv } from '@/lib/activity';
 import * as q from '@/server/queries';
@@ -10,8 +11,8 @@ export const runtime = 'nodejs';
  */
 export async function GET(request: Request) {
   const session = await getSession();
-  if (!session) return new Response('Not authenticated', { status: 401 });
-  if (session.role === 'member') return new Response('Only owners and admins can export activity.', { status: 403 });
+  if (!session) return apiError(401, 'Not authenticated');
+  if (session.role === 'member') return apiError(403, 'Only owners and admins can export activity.');
 
   const person = new URL(request.url).searchParams.get('person') ?? undefined;
   const rows = await q.listActivity(session, { actorId: person, limit: 5000 });

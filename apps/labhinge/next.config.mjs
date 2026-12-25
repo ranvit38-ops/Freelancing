@@ -81,6 +81,17 @@ const nextConfig = {
   async redirects() {
     return [{ source: '/projects/:projectId/discussion', destination: '/chat?c=:projectId', permanent: false }];
   },
+  // Only addresses nothing else answers reach these: a program gets its 404 in
+  // the form it can read, and a browser still gets the ordinary page.
+  async rewrites() {
+    return {
+      fallback: [
+        // ponytail: any mention of text/markdown counts, whatever its weight; browsers never send it.
+        { source: '/:path*', has: [{ type: 'header', key: 'accept', value: '.*text/markdown.*' }], destination: '/not-found.md' },
+        { source: '/api/:path*', destination: '/api/not-found' },
+      ],
+    };
+  },
   async headers() {
     return [
       { source: '/:path*', headers: securityHeaders },

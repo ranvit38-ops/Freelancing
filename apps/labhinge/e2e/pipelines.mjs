@@ -190,13 +190,46 @@ if (!fakesUp) console.log('  (fakes not running: AI and email steps will fail. S
 // ── 1. public pages ───────────────────────────────────────────────────────
 
 console.log('Public pages');
-for (const path of ['/', '/pricing', '/privacy', '/terms', '/guide', '/changelog', '/login', '/signup', '/forgot-password']) {
+for (const path of ['/', '/pricing', '/privacy', '/terms', '/guide', '/changelog', '/developers', '/login', '/signup', '/forgot-password']) {
   await step(`${path} renders`, async () => {
     const r = await pi.page.goto(BASE + path);
     assert(r.status() === 200, `status ${r.status()}`);
     assert((await bodyText(pi.page)).includes('Labhinge'), 'brand name missing');
   });
 }
+await step('programs: the front page and a missing page answer in Markdown, the API in JSON, browsers in HTML', async () => {
+  const ask = async (path, accept, method = 'GET') => {
+    const r = await fetch(BASE + path, { method, headers: { accept } });
+    return { status: r.status, type: r.headers.get('content-type') ?? '', vary: r.headers.get('vary') ?? '', cache: r.headers.get('cache-control') ?? '', body: await r.text() };
+  };
+  const browser = 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8';
+  const md = await ask('/', 'text/markdown');
+  assert(md.status === 200 && md.type.startsWith('text/markdown') && /accept/i.test(md.vary) && md.body.startsWith('# Labhinge'), JSON.stringify(md).slice(0, 300));
+  const html = await ask('/', browser);
+  // Next overwrites a page's Vary when it serves itself, so what keeps a cache from mixing the two up is no-store.
+  assert(html.type.startsWith('text/html') && /no-store/.test(html.cache), `html front page: ${html.type}, ${html.cache}`);
+  for (const path of ['/no-such-page', '/no/such/page']) {
+    const missing = await ask(path, 'text/markdown');
+    assert(missing.status === 404 && missing.type.startsWith('text/markdown') && missing.body.includes('/llms.txt'), `${path}: ${missing.status} ${missing.type}`);
+    const page = await ask(path, browser);
+    assert(page.status === 404 && page.type.startsWith('text/html'), `${path} in a browser: ${page.status} ${page.type}`);
+  }
+  for (const [path, method, status] of [['/api/no-such', 'GET', 404], ['/api/no-such', 'POST', 404], ['/api/export', 'GET', 401], ['/api/activity', 'GET', 401], ['/api/calendar/nope', 'GET', 404]]) {
+    const r = await ask(path, '*/*', method);
+    const body = JSON.parse(r.body);
+    assert(r.status === status && body.error && body.code && body.hint, `${method} ${path}: ${r.status} ${r.body}`);
+  }
+  // Every address llms.txt and the specification point at has to open.
+  const links = [...(await ask('/llms.txt', '*/*')).body.matchAll(/\]\((https?:[^)]+)\)/g)].map((m) => new URL(m[1]).pathname);
+  assert(links.length > 5, 'llms.txt has no links');
+  for (const path of links) assert((await ask(path, browser)).status === 200, `llms.txt links to ${path}, which does not open`);
+  const spec = JSON.parse((await ask('/openapi.json', 'application/json')).body);
+  assert(spec.openapi.startsWith('3.') && Object.keys(spec.paths).length > 5, 'no specification');
+  for (const [path, item] of Object.entries(spec.paths)) {
+    const r = await ask(path.replace(/\{\w+\}/g, '00000000-0000-4000-8000-000000000000'), '*/*');
+    assert(item.get.responses[r.status], `${path} answered ${r.status}, which the specification does not list`);
+  }
+});
 await step('sign-up links the Terms and Privacy, and they say what the code does', async () => {
   await pi.page.goto(`${BASE}/signup`);
   for (const href of ['/terms', '/privacy']) {
@@ -1932,7 +1965,7 @@ await step('every page passes an automated accessibility check (WCAG 2.1 AA), li
   const found = [];
   for (const scheme of ['light', 'dark']) {
     for (const [page, paths] of [
-      [visitor, ['/', '/pricing', '/terms', '/privacy', '/guide', '/changelog', '/signup', '/login', '/forgot-password']],
+      [visitor, ['/', '/pricing', '/terms', '/privacy', '/guide', '/changelog', '/developers', '/signup', '/login', '/forgot-password']],
       [P, everyPage()],
     ]) {
       // Reduced motion: a fade-in caught half-way reads as low contrast, which

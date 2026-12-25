@@ -1,4 +1,5 @@
 import { timingSafeEqual } from 'node:crypto';
+import { apiError } from '@/lib/api-error';
 import { sendDueNotificationEmails } from '@/server/notify-email';
 import { sendRenewalReminders } from '@/server/billing-sync';
 
@@ -17,14 +18,14 @@ export const dynamic = 'force-dynamic';
 function allowed(request: Request): Response | null {
   const secrets = [process.env.CRON_SECRET, process.env.LABHINGE_CRON_SECRET].filter((s): s is string => Boolean(s && s.length >= 16));
   if (!secrets.length) {
-    return Response.json({ error: 'Set CRON_SECRET (on Vercel) or LABHINGE_CRON_SECRET, 16+ characters, to use this.' }, { status: 503 });
+    return apiError(503, 'Set CRON_SECRET (on Vercel) or LABHINGE_CRON_SECRET, 16+ characters, to use this.', { hint: 'Whoever runs the site sets that secret. Then send it as "Authorization: Bearer <secret>".' });
   }
   const given = Buffer.from((request.headers.get('authorization') ?? '').replace(/^Bearer\s+/i, ''));
   const ok = secrets.some((secret) => {
     const want = Buffer.from(secret);
     return given.length === want.length && timingSafeEqual(given, want);
   });
-  return ok ? null : Response.json({ error: 'Not allowed.' }, { status: 401 });
+  return ok ? null : apiError(401, 'Not allowed.', { hint: 'Send the scheduler secret set on the server as "Authorization: Bearer <secret>". A login does not work here.' });
 }
 
 async function run(request: Request) {

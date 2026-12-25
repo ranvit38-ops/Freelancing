@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server';
+import { apiError } from '@/lib/api-error';
 import { env } from '@/lib/env';
 import { rateLimit } from '@/server/limits';
 import { getSession } from '@/server/auth';
@@ -21,24 +21,24 @@ export const dynamic = 'force-dynamic';
  */
 export async function POST(request: Request) {
   const session = await getSession();
-  if (!session) return NextResponse.json({ error: 'Sign in again to use LabBot.' }, { status: 401 });
+  if (!session) return apiError(401, 'Sign in again to use LabBot.');
 
   const access = await aiAccess(session);
-  if (isRefusal(access)) return NextResponse.json({ error: access.error }, { status: access.status });
+  if (isRefusal(access)) return apiError(access.status, access.error);
 
   const limit = await rateLimit(`labbot:${session.userId}`, { limit: 20, windowMs: 60_000 });
   if (!limit.ok) {
-    return NextResponse.json({ error: `That is a lot of questions at once. Try again in ${limit.retryAfterSec} seconds.` }, { status: 429 });
+    return apiError(429, `That is a lot of questions at once. Try again in ${limit.retryAfterSec} seconds.`);
   }
 
   let body: { question?: unknown; history?: unknown };
   try {
     body = await request.json();
   } catch {
-    return NextResponse.json({ error: 'The question did not arrive. Try again.' }, { status: 400 });
+    return apiError(400, 'The question did not arrive. Try again.');
   }
   const question = typeof body.question === 'string' ? body.question.trim().slice(0, 2000) : '';
-  if (question.length < 2) return NextResponse.json({ error: 'Type a question first.' }, { status: 400 });
+  if (question.length < 2) return apiError(400, 'Type a question first.');
   const history: Turn[] = Array.isArray(body.history)
     ? body.history
         .filter((t): t is Turn => typeof t?.question === 'string' && typeof t?.answer === 'string')
