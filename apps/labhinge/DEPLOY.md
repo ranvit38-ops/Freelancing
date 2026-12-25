@@ -55,16 +55,21 @@ After changing any variable: Deployments → ⋯ → **Redeploy**.
 
 ### Automatic updates
 
-Once Vercel is connected to the GitHub repository (Project → Settings → Git),
-every push to `claude/keen-ritchie-708xat` puts itself live, migrations
-included. So:
+Every push to `claude/keen-ritchie-708xat` that changes this folder runs the
+checks, and if they all pass GitHub puts it live, migrations included (the
+`deploy` job in `.github/workflows/labhinge.yml`). A failed check means nothing
+is deployed. It needs one secret, once:
 
-- Push to a working branch, wait for its checks to pass, then push the same
-  commit to that branch. Nothing else stands between a push and the live site.
-- Other branches are never built (`ignoreCommand` in vercel.json). A preview
-  build would run its migrations on the live database.
+1. Vercel → Account Settings → Tokens → create one for the `labhinge` team.
+2. GitHub → this repository → Settings → Secrets and variables → Actions → New
+   repository secret, named `VERCEL_TOKEN`.
+
+Without the secret, or once the token expires, nothing deploys: the job warns
+when there is no secret and fails when the token is refused.
+
+- Don't also connect the repository under Vercel → Settings → Git. That would
+  deploy every push twice, the first time without waiting for the checks.
 - To undo a bad update: Deployments → the last good one → **Instant Rollback**.
-  Vercel then stops putting new pushes live until you promote one.
 - By hand, from the repository root and not this folder: `vercel deploy --prod`.
 
 ### Later: emails that reach anyone (~$10 a year)

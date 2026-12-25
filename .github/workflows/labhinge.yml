@@ -225,3 +225,38 @@ jobs:
           curl -sf http://127.0.0.1:3001/third-party-notices.txt | head -1
           curl -s http://127.0.0.1:3001/robots.txt | grep -q "https://image-check.example/sitemap.xml"
           test "$(docker exec labhinge id -u)" != "0"
+
+  deploy:
+    name: Put it live
+    # Only the live branch, and only once every check above has passed.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/claude/keen-ritchie-708xat'
+    needs: [verify, pipelines, image]
+    runs-on: ubuntu-latest
+    concurrency: labhinge-deploy
+    permissions:
+      contents: read
+    defaults:
+      run:
+        # Vercel adds apps/labhinge itself (the project's Root Directory).
+        working-directory: .
+    env:
+      VERCEL_ORG_ID: team_a8NOtvXuPjVaPr0eUCihhr2l
+      VERCEL_PROJECT_ID: prj_mSveOaBsKDuA5exVb9bMJP8ZcnjA
+    steps:
+      - uses: actions/checkout@v4
+      - name: Deploy to Vercel
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          if [ -z "$VERCEL_TOKEN" ]; then
+            echo "::warning::NOT deployed. Add the VERCEL_TOKEN secret (apps/labhinge/DEPLOY.md, Automatic updates)."
+            exit 0
+          fi
+          # A slower run must not put older code over a newer push.
+          git fetch -q --depth=1 origin "$GITHUB_REF"
+          if ! git diff --quiet HEAD FETCH_HEAD -- apps/labhinge; then
+            echo "::notice::NOT deployed. A newer push will deploy instead."
+            exit 0
+          fi
+          npx --yes vercel@69.6.1 deploy --prod --yes --token "$VERCEL_TOKEN"
+          curl -sSf --retry 5 --retry-all-errors https://labhinge.vercel.app/api/version
