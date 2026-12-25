@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { apiError } from '@/lib/api-error';
+import { apiMethods } from '@/lib/api-methods';
 import { getSession } from '@/server/auth';
 import { NotFoundInWorkspaceError } from '@/server/authz';
 import { getFileForDownload } from '@/server/queries';
@@ -9,7 +10,7 @@ import { canExtractText, fileText } from '@/server/ai/file-text';
 export const runtime = 'nodejs';
 
 /** The opening words of a file, for the hover preview. Same access check as a download. */
-export async function GET(_request: Request, props: { params: Promise<{ fileId: string }> }) {
+async function get(_request: Request, props: { params: Promise<{ fileId: string }> }) {
   const { fileId } = await props.params;
   const session = await getSession();
   if (!session) return apiError(401, 'Not authenticated');
@@ -26,3 +27,5 @@ export async function GET(_request: Request, props: { params: Promise<{ fileId: 
     return NextResponse.json({ text: null });
   }
 }
+
+export const { GET, POST, PUT, PATCH, DELETE, OPTIONS } = apiMethods({ GET: get });

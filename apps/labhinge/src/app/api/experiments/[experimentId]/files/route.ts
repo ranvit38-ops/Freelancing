@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { apiError } from '@/lib/api-error';
+import { apiMethods } from '@/lib/api-methods';
 import { getSession } from '@/server/auth';
 import { NotFoundInWorkspaceError } from '@/server/authz';
 import { blockedReason } from '@/server/paywall';
@@ -10,7 +11,7 @@ import { UploadRejected, storeExperimentFile } from '@/server/uploads';
 export const runtime = 'nodejs';
 
 /** Attaches an upload to an experiment, parsing it as a dataset when we can. */
-export async function POST(request: Request, props: { params: Promise<{ experimentId: string }> }) {
+async function post(request: Request, props: { params: Promise<{ experimentId: string }> }) {
   const params = await props.params;
   const session = await getSession();
   if (!session) return apiError(401, 'Not authenticated');
@@ -48,3 +49,5 @@ export async function POST(request: Request, props: { params: Promise<{ experime
     throw error;
   }
 }
+
+export const { GET, POST, PUT, PATCH, DELETE, OPTIONS } = apiMethods({ POST: post });

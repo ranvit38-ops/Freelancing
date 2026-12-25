@@ -1,4 +1,5 @@
 import { apiError } from '@/lib/api-error';
+import { apiMethods } from '@/lib/api-methods';
 import { env } from '@/lib/env';
 import { rateLimit } from '@/server/limits';
 import { getSession } from '@/server/auth';
@@ -19,7 +20,7 @@ export const dynamic = 'force-dynamic';
  * so the panel can say what went wrong. After that the stream is already
  * open, so a failure is written into it as a last line.
  */
-export async function POST(request: Request) {
+async function post(request: Request) {
   const session = await getSession();
   if (!session) return apiError(401, 'Sign in again to use LabBot.');
 
@@ -28,7 +29,7 @@ export async function POST(request: Request) {
 
   const limit = await rateLimit(`labbot:${session.userId}`, { limit: 20, windowMs: 60_000 });
   if (!limit.ok) {
-    return apiError(429, `That is a lot of questions at once. Try again in ${limit.retryAfterSec} seconds.`);
+    return apiError(429, `That is a lot of questions at once. Try again in ${limit.retryAfterSec} seconds.`, { retryAfterSec: limit.retryAfterSec });
   }
 
   let body: { question?: unknown; history?: unknown };
@@ -69,3 +70,5 @@ export async function POST(request: Request) {
       }),
   });
 }
+
+export const { GET, POST, PUT, PATCH, DELETE, OPTIONS } = apiMethods({ POST: post });

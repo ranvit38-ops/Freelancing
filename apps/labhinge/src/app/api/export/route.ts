@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { apiError } from '@/lib/api-error';
+import { apiMethods } from '@/lib/api-methods';
 import { getSession } from '@/server/auth';
 import { buildLabExport } from '@/server/export';
 import { headerSafeFilename, streamBody } from '@/lib/rate-limit';
@@ -13,7 +14,7 @@ export const dynamic = 'force-dynamic';
  * data leaving in one piece, which is theirs to decide. A few an hour, since
  * each one reads every record and file.
  */
-export async function GET() {
+async function get() {
   const session = await getSession();
   if (!session) return apiError(401, 'Not authenticated');
   if (session.role === 'member') {
@@ -21,7 +22,7 @@ export async function GET() {
   }
   const limit = await rateLimit(`export:${session.userId}`, { limit: 3, windowMs: 3_600_000 });
   if (!limit.ok) {
-    return apiError(429, `Exports are limited to three an hour. Try again in ${Math.ceil(limit.retryAfterSec / 60)} minutes.`);
+    return apiError(429, `Exports are limited to three an hour. Try again in ${Math.ceil(limit.retryAfterSec / 60)} minutes.`, { retryAfterSec: limit.retryAfterSec });
   }
   const { zip, filename } = await buildLabExport(session);
   return new NextResponse(streamBody(new Uint8Array(zip)), {
@@ -34,3 +35,5 @@ export async function GET() {
     },
   });
 }
+
+export const { GET, POST, PUT, PATCH, DELETE, OPTIONS } = apiMethods({ GET: get });

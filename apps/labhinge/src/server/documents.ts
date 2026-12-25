@@ -37,16 +37,14 @@ export async function createDocument(
   });
 }
 
+/**
+ * A document with its text. When the text cannot be read this throws. It must
+ * never come back empty instead: the page would open blank, and the next
+ * autosave would replace the real text and delete it.
+ */
 export async function readDocument(s: SessionContext, fileId: string) {
   const doc = await q.getDocument(s, fileId);
-  let body = '';
-  if (doc.storageKey) {
-    try {
-      body = (await getFile(doc.storageKey)).toString('utf8');
-    } catch {
-      body = '';
-    }
-  }
+  const body = doc.storageKey ? (await getFile(doc.storageKey)).toString('utf8') : '';
   return { ...doc, title: documentTitle(doc.filename), body };
 }
 

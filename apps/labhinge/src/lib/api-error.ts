@@ -11,6 +11,7 @@ export const API_ERRORS = {
   402: { code: 'plan_required', hint: 'The lab’s plan does not allow this. An owner can change the plan at /billing.' },
   403: { code: 'forbidden', hint: 'This account’s role does not allow it. Ask an owner or admin of the lab.' },
   404: { code: 'not_found', hint: 'Check the address and the id. A record in another lab also reads as not found. Endpoints are listed in /openapi.json.' },
+  405: { code: 'method_not_allowed', hint: 'Use one of the methods in the Allow header.' },
   409: { code: 'conflict', hint: 'Someone else changed this first. Load the latest version and make the change again.' },
   410: { code: 'gone', hint: 'The content is no longer stored. Upload it again.' },
   413: { code: 'too_large', hint: 'Send a smaller file.' },
@@ -23,7 +24,9 @@ export const API_ERRORS = {
   507: { code: 'storage_full', hint: 'Delete files the lab no longer needs, or ask an owner to change the plan.' },
 } as const;
 
-export function apiError(status: number, error: string, init: { hint?: string; headers?: HeadersInit } = {}): Response {
+export function apiError(status: number, error: string, init: { hint?: string; headers?: HeadersInit; retryAfterSec?: number } = {}): Response {
   const known = API_ERRORS[status as keyof typeof API_ERRORS] ?? API_ERRORS[status < 500 ? 400 : 500];
-  return Response.json({ error, code: known.code, hint: init.hint ?? known.hint }, { status, headers: init.headers });
+  const headers = new Headers(init.headers);
+  if (init.retryAfterSec) headers.set('Retry-After', String(Math.ceil(init.retryAfterSec)));
+  return Response.json({ error, code: known.code, hint: init.hint ?? known.hint }, { status, headers });
 }

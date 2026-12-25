@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { apiError } from '@/lib/api-error';
+import { apiMethods } from '@/lib/api-methods';
 import { getSession, type SessionContext } from '@/server/auth';
 import { NotFoundInWorkspaceError } from '@/server/not-found';
 import { blockedReason, hasFeature } from '@/server/paywall';
@@ -45,7 +46,7 @@ async function gate(): Promise<SessionContext | Response> {
   return session;
 }
 
-export async function GET(request: Request) {
+async function get(request: Request) {
   const session = await gate();
   if (session instanceof Response) return session;
   const channel = channelFrom(new URL(request.url).searchParams.get('c'));
@@ -56,7 +57,7 @@ export async function GET(request: Request) {
   return NextResponse.json({ messages }, { headers: NO_STORE });
 }
 
-export async function POST(request: Request) {
+async function post(request: Request) {
   const session = await gate();
   if (session instanceof Response) return session;
 
@@ -98,7 +99,7 @@ export async function POST(request: Request) {
   }
 }
 
-export async function DELETE(request: Request) {
+async function remove(request: Request) {
   const session = await gate();
   if (session instanceof Response) return session;
   const id = new URL(request.url).searchParams.get('id') ?? '';
@@ -111,3 +112,5 @@ export async function DELETE(request: Request) {
   revalidatePath('/dashboard');
   return NextResponse.json({ ok: true }, { headers: NO_STORE });
 }
+
+export const { GET, POST, PUT, PATCH, DELETE, OPTIONS } = apiMethods({ GET: get, POST: post, DELETE: remove });

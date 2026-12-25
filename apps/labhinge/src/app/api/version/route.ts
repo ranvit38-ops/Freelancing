@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { NextResponse } from 'next/server';
+import { apiMethods } from '@/lib/api-methods';
 
 export const dynamic = 'force-dynamic';
 
@@ -24,6 +25,8 @@ function currentBuild(): string {
   return build;
 }
 
-export function GET() {
+function get() {
   return NextResponse.json({ build: currentBuild() }, { headers: { 'Cache-Control': 'no-store' } });
 }
+
+export const { GET, POST, PUT, PATCH, DELETE, OPTIONS } = apiMethods({ GET: get });

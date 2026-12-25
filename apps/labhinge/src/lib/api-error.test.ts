@@ -9,6 +9,9 @@ describe('apiError', () => {
     expect(r.headers.get('cache-control')).toBe('no-store');
     expect(await r.json()).toEqual({ error: 'Not authenticated', code: 'not_authenticated', hint: API_ERRORS[401].hint });
   });
+  it('tells a program how long to wait', () => {
+    expect(apiError(429, 'Slow down', { retryAfterSec: 12.3 }).headers.get('retry-after')).toBe('13');
+  });
   it('still gives a code for a status it has no entry for', async () => {
     expect(await apiError(418, 'x').json()).toMatchObject({ code: 'bad_request' });
     expect(await apiError(504, 'x').json()).toMatchObject({ code: 'server_error' });

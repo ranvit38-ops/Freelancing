@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { apiError } from '@/lib/api-error';
+import { apiMethods } from '@/lib/api-methods';
 import { getSession } from '@/server/auth';
 import { saveDocument } from '@/server/documents';
 import { NotFoundInWorkspaceError } from '@/server/not-found';
@@ -10,7 +11,7 @@ import { DocumentConflictError } from '@/server/queries';
 export const runtime = 'nodejs';
 
 /** Saves a new version of a document anyone who can open it may edit. */
-export async function PUT(request: Request, props: { params: Promise<{ fileId: string }> }) {
+async function put(request: Request, props: { params: Promise<{ fileId: string }> }) {
   const params = await props.params;
   const session = await getSession();
   if (!session) return apiError(401, 'Sign in again. Your text is still on screen.');
@@ -39,3 +40,5 @@ export async function PUT(request: Request, props: { params: Promise<{ fileId: s
     throw error;
   }
 }
+
+export const { GET, POST, PUT, PATCH, DELETE, OPTIONS } = apiMethods({ PUT: put });

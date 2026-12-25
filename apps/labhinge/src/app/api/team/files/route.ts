@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { apiError } from '@/lib/api-error';
+import { apiMethods } from '@/lib/api-methods';
 import { getSession } from '@/server/auth';
 import { blockedReason } from '@/server/paywall';
 import * as q from '@/server/queries';
@@ -20,7 +21,7 @@ export const runtime = 'nodejs';
  * it; this route exists for the other kind of file, the one you are showing
  * somebody.
  */
-export async function POST(request: Request) {
+async function post(request: Request) {
   const session = await getSession();
   if (!session) return apiError(401, 'Not authenticated');
 
@@ -96,3 +97,5 @@ export async function POST(request: Request) {
   revalidatePath('/chat');
   return NextResponse.json({ fileId, filename: file.name, sharedWith: shared.sharedWith.length, dmKey: shared.dmKey });
 }
+
+export const { GET, POST, PUT, PATCH, DELETE, OPTIONS } = apiMethods({ POST: post });

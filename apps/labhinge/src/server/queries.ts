@@ -50,7 +50,7 @@ import { excerpt as notifyExcerpt, mentionedIds, messageRecipients, parseKinds, 
 import { changedFields, excerpt } from '@/lib/activity';
 import { describeTableEdit } from '@/lib/table-grid';
 import { experimentCode, experimentStatusLabel } from '@/lib/display';
-import { InUseError, NotFoundInWorkspaceError, assertFound, assertId } from './not-found';
+import { InUseError, NotFoundInWorkspaceError, UUID, assertFound, assertId } from './not-found';
 import { open as openSecret, seal } from '@/lib/secret-box';
 
 /*
@@ -300,7 +300,7 @@ export async function listActivity(
 ) {
   if (s.role === 'member') throw new MembershipRefusedError('Only owners and admins can see the activity log.');
   const where = [eq(activity.workspaceId, s.workspaceId)];
-  if (opts.actorId && /^[0-9a-f-]{36}$/i.test(opts.actorId)) where.push(eq(activity.actorId, opts.actorId));
+  if (opts.actorId && UUID.test(opts.actorId)) where.push(eq(activity.actorId, opts.actorId));
   if (opts.before) where.push(sql`${activity.createdAt} < ${opts.before}`);
   return db
     .select({
@@ -1253,7 +1253,7 @@ function fileVisibleTo(s: SessionContext) {
 
 /** Which of these people are in this lab. Anyone else is dropped, never trusted. */
 export async function labMembersAmong(s: SessionContext, userIds: string[]): Promise<string[]> {
-  const ids = [...new Set(userIds)].filter((id) => /^[0-9a-f-]{36}$/i.test(id));
+  const ids = [...new Set(userIds)].filter((id) => UUID.test(id));
   if (ids.length === 0) return [];
   const rows = await db
     .select({ id: workspaceMembers.userId })

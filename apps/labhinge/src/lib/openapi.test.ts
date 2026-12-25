@@ -13,7 +13,7 @@ describe('openApiSpec', () => {
   it.each(operations)('$method $path is a real route', ({ path, method }) => {
     const file = fileURLToPath(new URL(`../app${path.replace(/\{(\w+)\}/g, '[$1]')}/route.ts`, import.meta.url));
     expect(existsSync(file), file).toBe(true);
-    expect(readFileSync(file, 'utf8')).toMatch(new RegExp(`export (async )?function ${method.toUpperCase()}\\b`));
+    expect(readFileSync(file, 'utf8')).toMatch(new RegExp(`apiMethods\\(\\{[^}]*\\b${method.toUpperCase()}: `));
   });
 
   it.each(operations)('$method $path declares exactly the parameters in its address', ({ path, op }) => {

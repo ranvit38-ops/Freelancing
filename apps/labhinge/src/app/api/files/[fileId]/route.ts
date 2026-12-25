@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { apiError } from '@/lib/api-error';
+import { apiMethods } from '@/lib/api-methods';
 import { getSession } from '@/server/auth';
 import { NotFoundInWorkspaceError } from '@/server/authz';
 import { getFileForDownload } from '@/server/queries';
@@ -28,7 +29,7 @@ const RENDERABLE = new Set([
  * Files are served through the app, never from a public bucket URL, so
  * workspace membership is checked on every download.
  */
-export async function GET(request: Request, props: { params: Promise<{ fileId: string }> }) {
+async function get(request: Request, props: { params: Promise<{ fileId: string }> }) {
   const params = await props.params;
   const session = await getSession();
   if (!session) return apiError(401, 'Not authenticated');
@@ -93,3 +94,5 @@ export async function GET(request: Request, props: { params: Promise<{ fileId: s
     throw error;
   }
 }
+
+export const { GET, POST, PUT, PATCH, DELETE, OPTIONS } = apiMethods({ GET: get });

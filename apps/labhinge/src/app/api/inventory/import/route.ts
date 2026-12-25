@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { apiError } from '@/lib/api-error';
+import { apiMethods } from '@/lib/api-methods';
 import { getSession } from '@/server/auth';
 import { blockedReason } from '@/server/paywall';
 import { aiAccess, countAiUse, isRefusal } from '@/server/ai/access';
@@ -22,7 +23,7 @@ const MAX_BYTES = 20 * 1024 * 1024;
  * the lab organises its reagents) and its items land in Materials. One AI
  * request per document, counted against the lab's allowance like any other.
  */
-export async function POST(request: Request) {
+async function post(request: Request) {
   const session = await getSession();
   if (!session) return apiError(401, 'Not authenticated');
   const blocked = await blockedReason(session);
@@ -30,7 +31,7 @@ export async function POST(request: Request) {
 
   const limit = await rateLimit(`materials:${session.userId}`, { limit: 10, windowMs: 3_600_000 });
   if (!limit.ok) {
-    return apiError(429, `That is a lot of imports in an hour. Try again in ${Math.ceil(limit.retryAfterSec / 60)} minutes.`);
+    return apiError(429, `That is a lot of imports in an hour. Try again in ${Math.ceil(limit.retryAfterSec / 60)} minutes.`, { retryAfterSec: limit.retryAfterSec });
   }
 
   const form = await request.formData().catch(() => null);
@@ -67,3 +68,5 @@ export async function POST(request: Request) {
   revalidatePath('/inventory');
   return NextResponse.json({ ...result, found: read.items.length, unreadable: read.unreadable });
 }
+
+export const { GET, POST, PUT, PATCH, DELETE, OPTIONS } = apiMethods({ POST: post });

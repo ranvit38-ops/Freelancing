@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { apiError } from '@/lib/api-error';
+import { apiMethods } from '@/lib/api-methods';
 import { getSession } from '@/server/auth';
 import { featureNotIncluded, hasFeature } from '@/server/paywall';
 import { NotFoundInWorkspaceError } from '@/server/not-found';
@@ -12,7 +13,7 @@ import { headerSafeFilename } from '@/lib/rate-limit';
 export const runtime = 'nodejs';
 
 /** Exports the saved (researcher-edited) update as a .pptx. */
-export async function GET(_request: Request, props: { params: Promise<{ updateId: string }> }) {
+async function get(_request: Request, props: { params: Promise<{ updateId: string }> }) {
   const params = await props.params;
   const session = await getSession();
   if (!session) return apiError(401, 'Not authenticated');
@@ -71,3 +72,5 @@ export async function GET(_request: Request, props: { params: Promise<{ updateId
     throw error;
   }
 }
+
+export const { GET, POST, PUT, PATCH, DELETE, OPTIONS } = apiMethods({ GET: get });

@@ -219,6 +219,10 @@ await step('programs: the front page and a missing page answer in Markdown, the 
     const body = JSON.parse(r.body);
     assert(r.status === status && body.error && body.code && body.hint, `${method} ${path}: ${r.status} ${r.body}`);
   }
+  const wrong = await fetch(`${BASE}/api/export`, { method: 'DELETE' });
+  assert(wrong.status === 405 && /GET/.test(wrong.headers.get('allow') ?? '') && (await wrong.json()).code === 'method_not_allowed', `wrong method: ${wrong.status}`);
+  const options = await fetch(`${BASE}/api/chat`, { method: 'OPTIONS' });
+  assert(options.status === 204 && options.headers.get('allow') === 'GET, POST, DELETE, HEAD, OPTIONS', `options: ${options.status} ${options.headers.get('allow')}`);
   // Every address llms.txt and the specification point at has to open.
   const links = [...(await ask('/llms.txt', '*/*')).body.matchAll(/\]\((https?:[^)]+)\)/g)].map((m) => new URL(m[1]).pathname);
   assert(links.length > 5, 'llms.txt has no links');

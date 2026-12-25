@@ -1,5 +1,6 @@
 import { timingSafeEqual } from 'node:crypto';
 import { apiError } from '@/lib/api-error';
+import { apiMethods } from '@/lib/api-methods';
 import { sendDueNotificationEmails } from '@/server/notify-email';
 import { sendRenewalReminders } from '@/server/billing-sync';
 
@@ -39,5 +40,4 @@ async function run(request: Request) {
   return Response.json({ ...emails, renewalReminders: reminders });
 }
 
-export const GET = run;
-export const POST = run;
+export const { GET, POST, PUT, PATCH, DELETE, OPTIONS } = apiMethods({ GET: run, POST: run });

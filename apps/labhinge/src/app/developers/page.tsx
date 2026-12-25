@@ -118,7 +118,7 @@ export default function DevelopersPage() {
         </p>
         <pre className={block}>{JSON.stringify({ error: 'Not authenticated', ...API_ERRORS[401] }, null, 2)}</pre>
         <p className="mt-3 text-sm leading-6 text-muted">
-          An unexpected failure on the server returns status 500, and its body may not be JSON.
+          A method an address does not take gets status 405, and an unexpected failure on the server gets status 500, both in the same form.
         </p>
       </section>
     </main>

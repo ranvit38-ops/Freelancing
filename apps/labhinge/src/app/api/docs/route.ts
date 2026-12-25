@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { apiError } from '@/lib/api-error';
+import { apiMethods } from '@/lib/api-methods';
 import { getSession } from '@/server/auth';
 import { createDocument } from '@/server/documents';
 import { blockedReason } from '@/server/paywall';
@@ -11,7 +12,7 @@ export const runtime = 'nodejs';
  * lab's; saved from a LabBot answer it starts private, because the answer may
  * draw on the asker's own direct messages. Either can be shared afterwards.
  */
-export async function POST(request: Request) {
+async function post(request: Request) {
   const session = await getSession();
   if (!session) return apiError(401, 'Sign in again.');
   const blocked = await blockedReason(session, 'upload');
@@ -25,3 +26,5 @@ export async function POST(request: Request) {
   });
   return NextResponse.json({ id, href: `/docs/${id}` });
 }
+
+export const { GET, POST, PUT, PATCH, DELETE, OPTIONS } = apiMethods({ POST: post });

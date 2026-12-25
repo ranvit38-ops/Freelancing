@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { apiError } from '@/lib/api-error';
+import { apiMethods } from '@/lib/api-methods';
 import { getSession } from '@/server/auth';
 import { blockedReason } from '@/server/paywall';
 import { extensionOf, isAllowedUpload, maxBytesFor } from '@/server/storage';
@@ -22,7 +23,7 @@ const MAX_FILES = 12;
  * dropping the wrong folder costs a moment, not a cleanup, and a draft that
  * gets abandoned leaves no orphan rows behind.
  */
-export async function POST(request: Request) {
+async function post(request: Request) {
   const session = await getSession();
   if (!session) return apiError(401, 'Not authenticated');
 
@@ -83,3 +84,5 @@ export async function POST(request: Request) {
 
   return NextResponse.json({ draft: buildDraft(inputs), skipped });
 }
+
+export const { GET, POST, PUT, PATCH, DELETE, OPTIONS } = apiMethods({ POST: post });

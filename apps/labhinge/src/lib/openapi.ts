@@ -51,7 +51,10 @@ const paths: Record<string, { get: Operation }> = {
         '200': { description: 'The zip, sent as a download.', content: { 'application/zip': {} } },
         '401': signedOut,
         '403': failed('The account is a member of the lab, not an owner or admin.'),
-        '429': failed('Three exports were already started this hour. The error says how many minutes to wait.'),
+        '429': {
+          ...failed('Three exports were already started this hour.'),
+          headers: { 'Retry-After': { description: 'How many seconds to wait.', schema: { type: 'integer' } } },
+        },
       },
     },
   },
@@ -143,6 +146,7 @@ const paths: Record<string, { get: Operation }> = {
         },
         '401': signedOut,
         '404': failed('No such document in this lab, or this account cannot see it.'),
+        '410': failed('The record exists but the document’s text is no longer stored.'),
       },
     },
   },
@@ -202,7 +206,7 @@ export function openApiSpec(baseUrl: string) {
       title: 'Labhinge API',
       version: '1.0.0',
       description:
-        'Read-only addresses for downloading a lab’s own records from Labhinge. They use the same login as the website: log in with a browser at /login and send the session cookie. There are no API keys, and there is no OAuth, SDK, command line tool, MCP server or webhooks for customers. An account in several labs reads the one last selected on the website. Errors are JSON with error, code and hint, except where a response says otherwise. An unexpected server failure returns 500 and its body may not be JSON.',
+        'Read-only addresses for downloading a lab’s own records from Labhinge. They use the same login as the website: log in with a browser at /login and send the session cookie. There are no API keys, and there is no OAuth, SDK, command line tool, MCP server or webhooks for customers. An account in several labs reads the one last selected on the website. Errors are JSON with error, code and hint, except where a response says otherwise. That includes 405 for a method an address does not take and 500 for an unexpected failure.',
     },
     servers: [{ url: baseUrl }],
     security: [{ sessionCookie: [] as string[] }],

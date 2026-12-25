@@ -1,4 +1,5 @@
 import { apiError } from '@/lib/api-error';
+import { apiMethods } from '@/lib/api-methods';
 import { getSession } from '@/server/auth';
 import { activityCsv } from '@/lib/activity';
 import * as q from '@/server/queries';
@@ -9,7 +10,7 @@ export const runtime = 'nodejs';
  * The activity log as a spreadsheet: the lab's own record of who put in or
  * changed what, to keep, print or hand to a department. Owners and admins only.
  */
-export async function GET(request: Request) {
+async function get(request: Request) {
   const session = await getSession();
   if (!session) return apiError(401, 'Not authenticated');
   if (session.role === 'member') return apiError(403, 'Only owners and admins can export activity.');
@@ -25,3 +26,5 @@ export async function GET(request: Request) {
     },
   });
 }
+
+export const { GET, POST, PUT, PATCH, DELETE, OPTIONS } = apiMethods({ GET: get });

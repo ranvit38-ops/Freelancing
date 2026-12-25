@@ -939,6 +939,25 @@ suite('activity log', () => {
     expect(await ctx.q.listActivity(ctx.sessionA, { actorId: ctx.sessionB.userId })).toHaveLength(0);
   });
 
+  it('takes a malformed person id as no filter, rather than failing', async () => {
+    const all = await ctx.q.listActivity(ctx.sessionA);
+    expect(await ctx.q.listActivity(ctx.sessionA, { actorId: '-'.repeat(36) })).toHaveLength(all.length);
+  });
+
+  it('never hands back a document as empty when its text cannot be read', async () => {
+    const { createDocument, readDocument, saveDocument } = await import('./documents');
+    const { FileGoneError, removeFile } = await import('./storage');
+    const id = await createDocument(ctx.sessionB, { title: 'SOP', body: 'Flame the ring.', private: false });
+    const doc = await readDocument(ctx.sessionB, id);
+    expect(doc.body).toBe('Flame the ring.');
+    // An empty document is still an ordinary one.
+    await saveDocument(ctx.sessionB, id, { title: 'SOP', body: '', baseUpdatedAt: doc.updatedAt!.toISOString() });
+    const empty = await readDocument(ctx.sessionB, id);
+    expect(empty.body).toBe('');
+    await removeFile(empty.storageKey!);
+    await expect(readDocument(ctx.sessionB, id)).rejects.toBeInstanceOf(FileGoneError);
+  });
+
   it('edits a typed table, logs old and new values, and refuses stale, foreign and file-backed edits', async () => {
     const projectId = await ctx.q.createProject(ctx.sessionB, { name: 'Tables', description: null, researchQuestion: null, status: 'active', tags: [] });
     const experimentId = await ctx.q.createExperiment(ctx.sessionB, projectId, {

@@ -1,4 +1,5 @@
 import { apiError } from '@/lib/api-error';
+import { apiMethods } from '@/lib/api-methods';
 import { env } from '@/lib/env';
 import { rateLimit } from '@/server/limits';
 import { getSession } from '@/server/auth';
@@ -6,6 +7,7 @@ import { buildLabContext } from '@/server/ai/labbot';
 import { streamAnswer } from '@/server/ai/stream';
 import { readDocument } from '@/server/documents';
 import { NotFoundInWorkspaceError } from '@/server/not-found';
+import { FileGoneError } from '@/server/storage';
 import { aiAccess, countAiUse, isRefusal } from '@/server/ai/access';
 
 export const runtime = 'nodejs';
@@ -24,14 +26,14 @@ You are given a document and an instruction. Return the complete revised documen
  * the current text and the researcher accepts or discards it, because AI
  * output never changes the record on its own.
  */
-export async function POST(request: Request, props: { params: Promise<{ fileId: string }> }) {
+async function post(request: Request, props: { params: Promise<{ fileId: string }> }) {
   const params = await props.params;
   const session = await getSession();
   if (!session) return apiError(401, 'Sign in again.');
   const access = await aiAccess(session);
   if (isRefusal(access)) return apiError(access.status, access.error);
   const limit = await rateLimit(`labbot:${session.userId}`, { limit: 20, windowMs: 60_000 });
-  if (!limit.ok) return apiError(429, `Try again in ${limit.retryAfterSec} seconds.`);
+  if (!limit.ok) return apiError(429, `Try again in ${limit.retryAfterSec} seconds.`, { retryAfterSec: limit.retryAfterSec });
 
   const body = (await request.json().catch(() => ({}))) as { instruction?: unknown; body?: unknown; title?: unknown };
   const instruction = typeof body.instruction === 'string' ? body.instruction.trim().slice(0, 2000) : '';
@@ -57,6 +59,9 @@ export async function POST(request: Request, props: { params: Promise<{ fileId: 
     });
   } catch (error) {
     if (error instanceof NotFoundInWorkspaceError) return apiError(404, error.message);
+    if (error instanceof FileGoneError) return apiError(410, 'The text of this document is no longer stored.');
     throw error;
   }
 }
+
+export const { GET, POST, PUT, PATCH, DELETE, OPTIONS } = apiMethods({ POST: post });

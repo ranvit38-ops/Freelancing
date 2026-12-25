@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { listMyWorkspaces, selectWorkspace } from '@/server/auth';
 import { absoluteUrl } from '@/server/mailer';
 import { sameSitePath } from '@/lib/normalise';
+import { apiMethods } from '@/lib/api-methods';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -18,7 +19,7 @@ export const dynamic = 'force-dynamic';
  * cookie alone never grants access. The session cookie is SameSite=Lax, so a
  * post from another site arrives without it and switches nothing.
  */
-export async function POST(request: Request) {
+async function post(request: Request) {
   const form = await request.formData();
   const target = String(form.get('workspaceId') ?? '');
   const then = sameSitePath(String(form.get('then') ?? '')) ?? '/dashboard';
@@ -27,3 +28,5 @@ export async function POST(request: Request) {
   if (mine.some((w) => w.id === target)) await selectWorkspace(target);
   return NextResponse.redirect(absoluteUrl(then), 303);
 }
+
+export const { GET, POST, PUT, PATCH, DELETE, OPTIONS } = apiMethods({ POST: post });

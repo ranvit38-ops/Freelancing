@@ -53,6 +53,20 @@ What testers should know, because the free setup has real limits:
 
 After changing any variable: Deployments → ⋯ → **Redeploy**.
 
+### Automatic updates
+
+Once Vercel is connected to the GitHub repository (Project → Settings → Git),
+every push to `claude/keen-ritchie-708xat` puts itself live, migrations
+included. So:
+
+- Push to a working branch, wait for its checks to pass, then push the same
+  commit to that branch. Nothing else stands between a push and the live site.
+- Other branches are never built (`ignoreCommand` in vercel.json). A preview
+  build would run its migrations on the live database.
+- To undo a bad update: Deployments → the last good one → **Instant Rollback**.
+  Vercel then stops putting new pushes live until you promote one.
+- By hand, from the repository root and not this folder: `vercel deploy --prod`.
+
 ### Later: emails that reach anyone (~$10 a year)
 
 1. Buy a domain at Cloudflare (Domain Registration → Register).

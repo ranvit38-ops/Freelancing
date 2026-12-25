@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { apiError } from '@/lib/api-error';
+import { apiMethods } from '@/lib/api-methods';
 import { buildIcs } from '@/lib/ics';
 import { todayIso } from '@/lib/tasks';
 import { publicBaseUrl } from '@/server/mailer';
@@ -15,7 +16,7 @@ export const dynamic = 'force-dynamic';
  * the whole credential, and it opens one person's view of one lab's calendar
  * and nothing else. "Make a new link" on the Calendar page replaces it.
  */
-export async function GET(request: Request, props: { params: Promise<{ token: string }> }) {
+async function get(request: Request, props: { params: Promise<{ token: string }> }) {
   const params = await props.params;
   const token = params.token.replace(/\.ics$/, '');
   const feed = await calendarFeed(token, todayIso());
@@ -37,3 +38,5 @@ export async function GET(request: Request, props: { params: Promise<{ token: st
     },
   });
 }
+
+export const { GET, POST, PUT, PATCH, DELETE, OPTIONS } = apiMethods({ GET: get });

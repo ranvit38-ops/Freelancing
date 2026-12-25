@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { apiError } from '@/lib/api-error';
+import { apiMethods } from '@/lib/api-methods';
 import { rateLimit } from '@/server/limits';
 import { getSession } from '@/server/auth';
 import { driveConfigured, importDriveFiles, type PickedFile } from '@/server/drive-import';
@@ -9,7 +10,7 @@ import { audienceFrom } from '@/server/sharing';
 
 export const runtime = 'nodejs';
 
-export async function POST(request: Request) {
+async function post(request: Request) {
   const session = await getSession();
   if (!session) return apiError(401, 'Sign in again.');
   if (!driveConfigured()) {
@@ -18,7 +19,7 @@ export async function POST(request: Request) {
   const blocked = await blockedReason(session, 'upload');
   if (blocked) return apiError(402, blocked);
   const limit = await rateLimit(`drive:${session.userId}`, { limit: 10, windowMs: 60_000 });
-  if (!limit.ok) return apiError(429, `Try again in ${limit.retryAfterSec} seconds.`);
+  if (!limit.ok) return apiError(429, `Try again in ${limit.retryAfterSec} seconds.`, { retryAfterSec: limit.retryAfterSec });
 
   const body = (await request.json().catch(() => ({}))) as {
     accessToken?: unknown;
@@ -45,3 +46,5 @@ export async function POST(request: Request) {
   revalidatePath('/files');
   return NextResponse.json({ results });
 }
+
+export const { GET, POST, PUT, PATCH, DELETE, OPTIONS } = apiMethods({ POST: post });
