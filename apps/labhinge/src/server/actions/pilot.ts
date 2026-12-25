@@ -58,7 +58,7 @@ export async function submitPilotFeedbackAction(
 
   const trim = (key: string) => {
     const value = String(formData.get(key) ?? '').trim();
-    return value.length > 0 ? value.slice(0, 2000) : null;
+    return value.length > 0 ? value.slice(0, 20_000) : null;
   };
 
   const answers: FeedbackAnswers = {

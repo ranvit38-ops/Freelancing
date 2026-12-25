@@ -5,6 +5,7 @@ import { revalidatePath } from 'next/cache';
 import { normaliseSampleCode } from '@/lib/normalise';
 import { parseSampleIdList } from '@/lib/bulk-input';
 import {
+  MAX_BODY,
   experimentSchema,
   parseSampleCodes,
   projectSchema,
@@ -16,7 +17,7 @@ import {
 import { requireSession, NotFoundInWorkspaceError } from '../authz';
 import type { SessionContext } from '../auth';
 import { InUseError } from '../not-found';
-import { canExtractText, fileText } from '@/server/ai/file-text';
+import { canExtractText, extract } from '@/server/ai/file-text';
 import { FileRejectedError, StorageFullError, isAllowedUpload, maxBytesFor, putFile, removeFile } from '../storage';
 import { UploadRejected, attachStoredFile, storeExperimentFile } from '../uploads';
 import { blockedReason } from '../paywall';
@@ -223,14 +224,17 @@ export async function setExperimentStatusAction(formData: FormData) {
   revalidatePath(`/experiments/${experimentId}`);
 }
 
-export async function addNoteAction(formData: FormData) {
+export async function addNoteAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const session = await requireSession();
-  if (await blockedReason(session)) return;
+  const blocked = await blockedReason(session);
+  if (blocked) return { error: blocked };
   const experimentId = String(formData.get('experimentId') ?? '');
   const body = String(formData.get('body') ?? '').trim();
-  if (body === '') return;
-  await q.addNote(session, experimentId, body.slice(0, 20000));
+  if (body === '') return { error: 'Write the note first.' };
+  if (body.length > MAX_BODY) return { error: 'Not saved: one note holds 200,000 characters at most. Split it, or attach it as a file.' };
+  await q.addNote(session, experimentId, body);
   revalidatePath(`/experiments/${experimentId}`);
+  return { ok: true };
 }
 
 export async function deleteNoteAction(formData: FormData) {
@@ -310,8 +314,12 @@ async function storeProtocolUpload(
     // The words of a Word, text or Markdown file become the method, so the
     // page, search and LabBot all read what the file says. A PDF stays the
     // method as a file: its text cannot be pulled out reliably here.
-    const text = canExtractText(upload.name) ? await fileText(storageKey, upload.name, async () => bytes) : null;
-    return { fileId, text: text?.trim() || null };
+    // All of it: fileText keeps only the start, which is enough for LabBot and
+    // would leave a method without its last steps. Too long to hold as text, it
+    // stays a file, like a PDF.
+    const text = canExtractText(upload.name) ? await extract(upload.name, bytes).catch(() => null) : null;
+    const method = text?.replace(/\u0000/g, '').trim();
+    return { fileId, text: method && method.length <= MAX_BODY ? method : null };
   } catch (error) {
     if (error instanceof StorageFullError || error instanceof FileRejectedError) return { error: error.message };
     throw error;
@@ -375,7 +383,7 @@ export async function addProtocolVersionAction(
     const latest = await guard(() => q.getProtocolWithVersions(session, protocolId));
     const previous = 'versions' in latest ? (latest.versions[0]?.body ?? '') : '';
     if (!body || body.trim() === previous.trim()) {
-      body = uploaded.text.slice(0, 20000);
+      body = uploaded.text;
       fromFile = true;
     }
   }

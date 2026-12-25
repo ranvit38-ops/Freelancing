@@ -1,11 +1,11 @@
 'use client';
 
 import { LockIcon } from './icons';
-import { useActionState, useState } from 'react';
+import { useState } from 'react';
 import { setExperimentAccessAction } from '@/server/actions/sharing';
-import { noState } from '@/server/actions/types';
 import { SubmitButton } from './submit-button';
 import { Card, CardHeader, FormError } from './ui';
+import { useFormAction } from './keep-typed';
 
 type Person = { id: string; name: string; role: string };
 
@@ -30,7 +30,7 @@ export function ExperimentAccess({
   canManage: boolean;
   currentUserId: string;
 }) {
-  const [state, action] = useActionState(setExperimentAccessAction, noState);
+  const [state, action] = useFormAction(setExperimentAccessAction);
   const [mode, setMode] = useState<'everyone' | 'people'>(restricted ? 'people' : 'everyone');
   const names = people.filter((p) => memberIds.includes(p.id)).map((p) => (p.id === currentUserId ? 'you' : p.name));
   const leads = people.filter((p) => p.role !== 'member');

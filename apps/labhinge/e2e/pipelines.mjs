@@ -56,7 +56,8 @@ async function person(label) {
     // A 404 the test asked for is asserted on its own, not as a console error.
     // ERR_TUNNEL_CONNECTION_FAILED: a sandbox without internet refusing an
     // outside resource (a Google logo), not the app failing.
-    if (m.type() === 'error' && !/Failed to fetch RSC payload|ERR_ABORTED|net::ERR_FAILED|ERR_TUNNEL_CONNECTION_FAILED|status of 404/.test(text)) {
+    // ERR_INTERNET_DISCONNECTED: the step that turns the network off on purpose.
+    if (m.type() === 'error' && !/Failed to fetch RSC payload|ERR_ABORTED|net::ERR_FAILED|ERR_TUNNEL_CONNECTION_FAILED|ERR_INTERNET_DISCONNECTED|status of 404/.test(text)) {
       stepErrors.push(`[${label}] console: ${text.slice(0, 300)}`);
     }
   });
@@ -519,7 +520,8 @@ await step('upload a revised protocol file straight into a new version', async (
 });
 await step('a revised text file becomes the method, and the change is shown', async () => {
   await P.fill('#changeNote', 'Department SOP, typed up');
-  const sop = '1. Flame the ring.\n2. Zero the balance.\n3. Read five times.\n4. Rinse with 10 mL ethanol.';
+  const sop = '1. Flame the ring.\n2. Zero the balance.\n3. Read five times.\n4. Rinse with 10 mL ethanol.\n' +
+    Array.from({ length: 400 }, (_, i) => `${i + 5}. Wash the coverslip in buffer.`).join('\n');
   await P.setInputFiles('#protocolFile', file('ring-method-rev4.txt', 'text/plain', Buffer.from(sop)));
   await P.getByRole('button', { name: 'Save new version' }).click();
   await expectText(P, 'The method now reads from the file');
@@ -527,6 +529,24 @@ await step('a revised text file becomes the method, and the change is shown', as
   await diff.locator('summary').click();
   await expectText(diff, 'Rinse with 10 mL ethanol');
   assert((await diff.locator('.text-ok').count()) >= 1, 'the added line is not marked');
+  assert((await P.inputValue('#body')).includes('404. Wash'), 'a long method lost its last steps');
+});
+await step('a refused save and a dropped connection both keep what was typed', async () => {
+  await P.goto(`${BASE}/protocols/new`);
+  await P.fill('#name', 'Kept');
+  await P.fill('#body', 'Step 1. Flame the ring.');
+  await P.setInputFiles('#protocolFile', file('bad.pdf', 'application/pdf', Buffer.from('not a pdf')));
+  await P.getByRole('button', { name: 'Create protocol' }).click();
+  await expectText(P, 'is not really a .pdf file');
+  await P.waitForTimeout(300);
+  assert((await P.inputValue('#body')) === 'Step 1. Flame the ring.', 'the refused form was emptied');
+  await P.setInputFiles('#protocolFile', []);
+  await P.context().setOffline(true);
+  await P.getByRole('button', { name: 'Create protocol' }).click();
+  await expectText(P, 'What you typed is still here');
+  await P.context().setOffline(false);
+  await P.waitForTimeout(300);
+  assert((await P.inputValue('#body')) === 'Step 1. Flame the ring.', 'the text went with the connection');
 });
 await step('a protocol version’s file cannot be deleted out from under it', async () => {
   await P.goto(`${BASE}/files`);

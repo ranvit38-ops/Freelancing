@@ -10,6 +10,11 @@ export type ChangelogEntry = { date: string; title: string; body: string };
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-25',
+    title: 'Long text is kept whole, and a failed save keeps what you typed',
+    body: 'A long Word or text protocol used to lose everything after about three pages when it was uploaded, and long notes could lose their end. Both now keep every line. If you uploaded a long protocol before today, add the file again as a new version. When a save is refused or the connection drops, the form keeps your text instead of emptying.',
+  },
+  {
+    date: '2026-12-25',
     title: 'Readable by AI assistants and scripts',
     body: 'The front page and missing pages now answer in Markdown when a program asks for it, every API error says what went wrong and what to do next, and the read-only endpoints are written up on the new API page.',
   },

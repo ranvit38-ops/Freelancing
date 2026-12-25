@@ -1,15 +1,14 @@
 'use client';
 
-import { useActionState } from 'react';
 import { KIND_LABEL, NOTIFY_KINDS, PACE_LABEL, type NotifyKind, type Pace } from '@/lib/notify';
 import { saveNotifyPrefsAction } from '@/server/actions/notifications';
-import { noState } from '@/server/actions/types';
 import { SubmitButton } from './submit-button';
 import { FormError } from './ui';
+import { useFormAction } from './keep-typed';
 
 /** How often email may come, and about what. Yours, across all your labs. */
 export function NotifyPrefs({ pace, kinds, mailReady }: { pace: Pace; kinds: NotifyKind[]; mailReady: boolean }) {
-  const [state, action] = useActionState(saveNotifyPrefsAction, noState);
+  const [state, action] = useFormAction(saveNotifyPrefsAction);
   return (
     <form action={action} className="space-y-4">
       <FormError>{state.error}</FormError>

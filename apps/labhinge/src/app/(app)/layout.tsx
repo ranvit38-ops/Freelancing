@@ -16,6 +16,7 @@ import { LabBotPanel } from '@/components/labbot-panel';
 import { DictationDock } from '@/components/dictation-dock';
 import { FormatBar } from '@/components/format-bar';
 import { BackBar } from '@/components/back-bar';
+import { KeepTyped } from '@/components/keep-typed';
 import { requireSession } from '@/server/authz';
 import { workspacePlan } from '@/server/paywall';
 
@@ -138,6 +139,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
   return (
     <div className="flex min-h-dvh flex-col bg-bg lg:flex-row">
+      <KeepTyped />
       <RememberSignedIn email={session.userEmail} name={session.userName} />
       {/* Mobile: a native disclosure, so navigation works without client JS. */}
       <details className="group border-b border-line bg-surface lg:hidden">

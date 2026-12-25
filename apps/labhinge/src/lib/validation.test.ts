@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { experimentSchema, parseSampleCodes, projectSchema, zipConditions } from './validation';
+import { experimentSchema, parseSampleCodes, projectSchema, protocolSchema, zipConditions } from './validation';
 
 describe('experimentSchema', () => {
   const base = { title: 'Column breakthrough run' };
@@ -9,6 +9,12 @@ describe('experimentSchema', () => {
     expect(parsed.status).toBe('planned');
     expect(parsed.objective).toBeNull();
     expect(parsed.performedOn).toBeNull();
+  });
+
+  it('says how long a field may be, and holds a long method', () => {
+    const r = experimentSchema.safeParse({ ...base, hypothesis: 'x'.repeat(4001) });
+    expect(r.error?.issues[0]?.message).toBe('Keep this under 4,000 characters');
+    expect(protocolSchema.safeParse({ name: 'SOP', body: 'x'.repeat(100_000) }).success).toBe(true);
   });
 
   it('rejects an empty title', () => {

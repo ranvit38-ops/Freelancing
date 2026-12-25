@@ -7,12 +7,19 @@ import { z } from 'zod';
  * writes explicitly, so nothing unvalidated reaches the database.
  */
 
-const trimmed = (max: number) => z.string().trim().max(max);
+/** The most one long text (a method, a note, a document) can hold. */
+export const MAX_BODY = 200_000;
+
+export const MAX_MESSAGE = 10_000;
+export const MESSAGE_TOO_LONG = 'Not sent: a message holds 10,000 characters at most. Send it as a file or a document instead.';
+
+const tooLong = (max: number) => `Keep this under ${max.toLocaleString('en-US')} characters`;
+const trimmed = (max: number) => z.string().trim().max(max, tooLong(max));
 const optionalText = (max: number) =>
   z
     .string()
     .trim()
-    .max(max)
+    .max(max, tooLong(max))
     .transform((v) => (v === '' ? null : v))
     .nullable()
     .default(null);
@@ -91,7 +98,7 @@ export const experimentSchema = z
     protocolVersionId: z.string().uuid().nullable().catch(null).default(null),
     protocolNotes: optionalText(4000),
     repeatsExperimentId: z.string().uuid().nullable().catch(null).default(null),
-    notes: optionalText(20000),
+    notes: optionalText(MAX_BODY),
     summary: optionalText(4000),
     observations: optionalText(8000),
     conclusion: optionalText(4000),
@@ -118,7 +125,7 @@ export const protocolSchema = z
     name: trimmed(160).min(1, 'Give the protocol a name'),
     description: optionalText(2000),
     projectId: z.string().uuid().nullable().catch(null).default(null),
-    body: optionalText(20000),
+    body: optionalText(MAX_BODY),
     changeNote: optionalText(2000),
     /** An uploaded PDF or Word file that is the protocol itself. */
     fileId: z.string().uuid().nullable().catch(null).default(null),
@@ -126,7 +133,7 @@ export const protocolSchema = z
 
 export const protocolVersionSchema = z
   .object({
-    body: optionalText(20000),
+    body: optionalText(MAX_BODY),
     changeNote: trimmed(2000).min(1, 'Describe what changed in this version'),
     fileId: z.string().uuid().nullable().catch(null).default(null),
   });

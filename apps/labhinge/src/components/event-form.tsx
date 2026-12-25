@@ -1,10 +1,10 @@
 'use client';
 
-import { useActionState, useEffect, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { Card, CardHeader, Field, FormError, Input, Textarea } from './ui';
 import { SubmitButton } from './submit-button';
 import { createEventAction } from '@/server/actions/calendar';
-import { noState } from '@/server/actions/types';
+import { useFormAction } from './keep-typed';
 
 /**
  * Adding something to the lab calendar. Only a title and a day are needed.
@@ -12,7 +12,7 @@ import { noState } from '@/server/actions/types';
  * a fresh form with that date already in it.
  */
 export function EventForm({ defaultDate }: { defaultDate: string }) {
-  const [state, action] = useActionState(createEventAction, noState);
+  const [state, action] = useFormAction(createEventAction);
   const form = useRef<HTMLFormElement>(null);
 
   useEffect(() => {

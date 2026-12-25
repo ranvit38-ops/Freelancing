@@ -1,10 +1,9 @@
 'use client';
 
-import { useActionState } from 'react';
 import { Field, FormError, Input, Select, Textarea } from './ui';
 import { SubmitButton } from './submit-button';
 import { submitPilotFeedbackAction } from '@/server/actions/pilot';
-import { noState } from '@/server/actions/types';
+import { useFormAction } from './keep-typed';
 
 type Existing = {
   wouldPay: string;
@@ -24,7 +23,7 @@ type Existing = {
  * after two weeks of use, not the one given on day one.
  */
 export function PilotFeedbackForm({ existing }: { existing: Existing }) {
-  const [state, action] = useActionState(submitPilotFeedbackAction, noState);
+  const [state, action] = useFormAction(submitPilotFeedbackAction);
 
   return (
     <form action={action} className="space-y-4 px-5 py-4">

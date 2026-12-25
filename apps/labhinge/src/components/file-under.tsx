@@ -1,10 +1,10 @@
 'use client';
 
-import { useActionState, useState } from 'react';
+import { useState } from 'react';
 import { SubmitButton } from './submit-button';
 import { FileDrop } from './file-drop';
 import { fileUnderAction } from '@/server/actions/records';
-import { noState } from '@/server/actions/types';
+import { useFormAction } from './keep-typed';
 
 /** Folder names labs commonly use; any other name can be typed. */
 export const FOLDER_SUGGESTIONS = ['Raw data', 'Code', 'Pictures', 'Metadata', 'Field', 'Reports'];
@@ -21,7 +21,7 @@ export type FilingTargets = {
  * and before this a file uploaded in Files could never reach a project.
  */
 export function FileUnder({ fileId, targets }: { fileId: string; targets: FilingTargets }) {
-  const [state, action] = useActionState(fileUnderAction, noState);
+  const [state, action] = useFormAction(fileUnderAction);
   const [open, setOpen] = useState(false);
   const [target, setTarget] = useState('');
   if (!open) {

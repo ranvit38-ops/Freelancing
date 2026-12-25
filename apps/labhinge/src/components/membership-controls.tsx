@@ -1,11 +1,10 @@
 'use client';
 
-import { useActionState } from 'react';
 import { deleteAccountAction } from '@/server/actions/auth';
 import { deleteLabAction, leaveLabAction, removeMemberAction, setMemberRoleAction } from '@/server/actions/membership';
-import { noState } from '@/server/actions/types';
 import { Card, FormError, Input } from './ui';
 import { SubmitButton } from './submit-button';
+import { useFormAction } from './keep-typed';
 
 /** Role picker and Remove for one person, shown to those allowed to use them. */
 export function MemberControls({
@@ -21,8 +20,8 @@ export function MemberControls({
   canRemove: boolean;
   name: string;
 }) {
-  const [roleState, roleAction] = useActionState(setMemberRoleAction, noState);
-  const [removeState, removeAction] = useActionState(removeMemberAction, noState);
+  const [roleState, roleAction] = useFormAction(setMemberRoleAction);
+  const [removeState, removeAction] = useFormAction(removeMemberAction);
   const error = roleState.error ?? removeState.error;
   return (
     <div className="flex flex-col items-end gap-1">
@@ -78,9 +77,9 @@ export function DangerZone({
   email: string;
   hasOtherLabs: boolean;
 }) {
-  const [leaveState, leaveAction] = useActionState(leaveLabAction, noState);
-  const [deleteLabState, deleteLab] = useActionState(deleteLabAction, noState);
-  const [accountState, deleteAccount] = useActionState(deleteAccountAction, noState);
+  const [leaveState, leaveAction] = useFormAction(leaveLabAction);
+  const [deleteLabState, deleteLab] = useFormAction(deleteLabAction);
+  const [accountState, deleteAccount] = useFormAction(deleteAccountAction);
 
   return (
     <Card className="border-danger/30 p-5 lg:col-span-2">

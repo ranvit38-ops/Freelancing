@@ -1,12 +1,12 @@
 'use client';
 
 import Link from 'next/link';
-import { useActionState, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { saveTableAction } from '@/server/actions/datasets';
-import { noState } from '@/server/actions/types';
 import { MAX_GRID_CELLS, pastedCells, placeCells } from '@/lib/table-grid';
 import { SubmitButton } from './submit-button';
 import { Button, Field, FormError, Input, XIcon } from './ui';
+import { useFormAction } from './keep-typed';
 
 const NEW_GRID = [['Sample ID', '', '', ''], ...Array.from({ length: 5 }, () => ['', '', '', ''])];
 
@@ -22,7 +22,7 @@ export function TableEditor({
   experimentId: string;
   dataset?: { id: string; name: string; grid: string[][]; version: string; copy: boolean };
 }) {
-  const [state, action] = useActionState(saveTableAction, noState);
+  const [state, action] = useFormAction(saveTableAction);
   const [grid, setGrid] = useState(dataset?.grid ?? NEW_GRID);
   const [tooBig, setTooBig] = useState(false);
   const [dirty, setDirty] = useState(false);

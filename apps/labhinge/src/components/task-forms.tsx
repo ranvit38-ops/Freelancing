@@ -1,11 +1,11 @@
 'use client';
 
-import { useActionState, useRef } from 'react';
+import { useRef } from 'react';
 import { Card, CardHeader, Field, FormError, Input, Select, Textarea } from './ui';
 import { SubmitButton } from './submit-button';
 import { createTaskAction } from '@/server/actions/tasks';
-import { noState } from '@/server/actions/types';
 import { EVERYONE } from '@/lib/tasks';
+import { useFormAction } from './keep-typed';
 
 type Member = { id: string; name: string | null; email: string };
 type Project = { id: string; name: string };
@@ -27,7 +27,7 @@ export function TaskComposer({
   projects: Project[];
   currentUserId: string;
 }) {
-  const [state, action] = useActionState(createTaskAction, noState);
+  const [state, action] = useFormAction(createTaskAction);
   const form = useRef<HTMLFormElement>(null);
 
   // Cleared on success so the next one can be typed straight away; a board is

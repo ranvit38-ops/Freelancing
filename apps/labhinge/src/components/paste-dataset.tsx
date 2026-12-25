@@ -1,17 +1,16 @@
 'use client';
 
-import { useActionState } from 'react';
 import { pasteDatasetAction } from '@/server/actions/datasets';
-import { noState } from '@/server/actions/types';
 import { SubmitButton } from './submit-button';
 import { Field, FormError, Input, Textarea } from './ui';
+import { useFormAction } from './keep-typed';
 
 /**
  * Results straight from the instrument spreadsheet: copy the cells, paste,
  * and the dataset opens with its checks and next step. No file to save first.
  */
 export function PasteDataset({ experimentId }: { experimentId: string }) {
-  const [state, action] = useActionState(pasteDatasetAction, noState);
+  const [state, action] = useFormAction(pasteDatasetAction);
   return (
     <details className="group border-t border-line" open={Boolean(state.error || state.fieldErrors)}>
       <summary className="cursor-pointer list-none px-5 py-3 text-sm font-medium text-accent hover:underline">

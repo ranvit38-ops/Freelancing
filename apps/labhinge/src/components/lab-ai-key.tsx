@@ -1,15 +1,14 @@
 'use client';
 
-import { useActionState } from 'react';
 import { Field, FormError, Input } from './ui';
 import { SubmitButton } from './submit-button';
 import { removeLabAiKeyAction, saveLabAiKeyAction } from '@/server/actions/ai-key';
-import { noState } from '@/server/actions/types';
+import { useFormAction } from './keep-typed';
 
 /** Add, replace or remove the lab's own Claude key. Owners and admins only. */
 export function LabAiKeyForm({ hint, readable }: { hint: string | null; readable: boolean }) {
-  const [saved, save] = useActionState(saveLabAiKeyAction, noState);
-  const [removed, remove] = useActionState(removeLabAiKeyAction, noState);
+  const [saved, save] = useFormAction(saveLabAiKeyAction);
+  const [removed, remove] = useFormAction(removeLabAiKeyAction);
   const message = saved.ok ? saved.message : removed.ok ? removed.message : null;
   return (
     <div className="space-y-3">

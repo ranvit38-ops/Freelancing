@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { apiError } from '@/lib/api-error';
 import { apiMethods } from '@/lib/api-methods';
+import { MAX_BODY } from '@/lib/validation';
 import { getSession } from '@/server/auth';
 import { createDocument } from '@/server/documents';
 import { blockedReason } from '@/server/paywall';
@@ -19,6 +20,9 @@ async function post(request: Request) {
   if (blocked) return apiError(402, blocked);
 
   const body = (await request.json().catch(() => ({}))) as { title?: unknown; body?: unknown; private?: unknown };
+  if (typeof body.body === 'string' && body.body.length > MAX_BODY) {
+    return apiError(413, 'One document holds 200,000 characters at most.');
+  }
   const id = await createDocument(session, {
     title: typeof body.title === 'string' ? body.title : '',
     body: typeof body.body === 'string' ? body.body : '',

@@ -7,8 +7,9 @@ import { requireSession } from '../authz';
 import { attachStoredFile } from '../uploads';
 import { experimentCode } from '@/lib/display';
 import { NotFoundInWorkspaceError } from '../not-found';
-import { blockedReason, hasFeature } from '../paywall';
+import { blockedReason, featureNotIncluded, hasFeature } from '../paywall';
 import * as q from '../queries';
+import { MAX_MESSAGE, MESSAGE_TOO_LONG } from '@/lib/validation';
 import type { ActionState } from './types';
 
 export type LiteratureState = {
@@ -19,12 +20,14 @@ export type LiteratureState = {
 
 /* ── discussion ─────────────────────────────────────────────────────────── */
 
-export async function postMessageAction(formData: FormData) {
+export async function postMessageAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const session = await requireSession();
-  if (!(await hasFeature(session, 'discussion'))) return;
-  if (await blockedReason(session)) return;
+  if (!(await hasFeature(session, 'discussion'))) return { error: featureNotIncluded('Discussion') };
+  const blocked = await blockedReason(session);
+  if (blocked) return { error: blocked };
   const body = String(formData.get('body') ?? '').trim();
-  if (body === '') return;
+  if (body === '') return { error: 'Type a message first.' };
+  if (body.length > MAX_MESSAGE) return { error: MESSAGE_TOO_LONG };
 
   const experimentId = String(formData.get('experimentId') ?? '') || undefined;
   const projectId = String(formData.get('projectId') ?? '') || undefined;
@@ -39,7 +42,7 @@ export async function postMessageAction(formData: FormData) {
     taskId,
     workspace,
     parentId,
-    body: body.slice(0, 10000),
+    body,
     fileId,
   });
   revalidatePath(
@@ -54,6 +57,7 @@ export async function postMessageAction(formData: FormData) {
   // Project channels and the lab channel are both read from Chat now.
   if (!experimentId && !taskId) revalidatePath('/chat');
   revalidatePath('/dashboard');
+  return { ok: true };
 }
 
 export async function deleteMessageAction(formData: FormData) {

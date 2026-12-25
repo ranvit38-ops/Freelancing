@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { apiError } from '@/lib/api-error';
 import { apiMethods } from '@/lib/api-methods';
+import { MAX_BODY } from '@/lib/validation';
 import { getSession } from '@/server/auth';
 import { saveDocument } from '@/server/documents';
 import { NotFoundInWorkspaceError } from '@/server/not-found';
@@ -23,6 +24,10 @@ async function put(request: Request, props: { params: Promise<{ fileId: string }
     | null;
   if (!body || typeof body.body !== 'string') {
     return apiError(400, 'Nothing to save.');
+  }
+  // Refused, never cut: the editor would say "saved" over a document missing its end.
+  if (body.body.length > MAX_BODY) {
+    return apiError(413, 'Not saved: one document holds 200,000 characters at most. Move part of it into a second document.');
   }
   try {
     const saved = await saveDocument(session, params.fileId, {

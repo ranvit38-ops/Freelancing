@@ -1,10 +1,9 @@
 'use client';
 
-import { useActionState } from 'react';
 import { Field, FormError, Input } from './ui';
 import { SubmitButton } from './submit-button';
 import { attachLinkAction } from '@/server/actions/collab';
-import { noState } from '@/server/actions/types';
+import { useFormAction } from './keep-typed';
 
 /**
  * Paste any URL: Drive, Dropbox, SharePoint, a DOI, a raw file.
@@ -13,7 +12,7 @@ import { noState } from '@/server/actions/types';
  * document needs OAuth per deployment, and almost every lab file is private.
  */
 export function AttachLink({ experimentId }: { experimentId: string }) {
-  const [state, action] = useActionState(attachLinkAction, noState);
+  const [state, action] = useFormAction(attachLinkAction);
 
   return (
     <form action={action} className="space-y-3">

@@ -3,8 +3,9 @@
 import { RichText } from './rich-text';
 import { FileLink } from './file-link';
 import { useCallback, useRef, useState } from 'react';
-import { Button, Card, CardHeader, EmptyState, PaperclipIcon, Textarea, cx } from './ui';
+import { Button, Card, CardHeader, EmptyState, FormError, PaperclipIcon, Textarea, cx } from './ui';
 import { SubmitButton } from './submit-button';
+import { useFormAction } from './keep-typed';
 import { deleteMessageAction, postMessageAction } from '@/server/actions/collab';
 import { formatBytes, formatDate } from '@/lib/display';
 import type { DiscussionMessage } from '@/server/queries';
@@ -77,22 +78,7 @@ export function Discussion({
               ) : null}
 
               {replyTo === message.id ? (
-                <form action={postMessageAction} className="mt-3 space-y-2 border-l-2 border-accent/40 pl-4">
-                  {hidden}
-                  <input type="hidden" name="parentId" value={message.id} />
-                  <label htmlFor={`reply-${message.id}`} className="sr-only">
-                    Reply
-                  </label>
-                  <Textarea id={`reply-${message.id}`} name="body" required autoFocus className="min-h-[64px]" />
-                  <div className="flex gap-2">
-                    <SubmitButton tone="secondary" size="sm" pendingLabel="Replying…">
-                      Reply
-                    </SubmitButton>
-                    <Button type="button" tone="ghost" size="sm" onClick={() => setReplyTo(null)}>
-                      Cancel
-                    </Button>
-                  </div>
-                </form>
+                <Reply hidden={hidden} parentId={message.id} onClose={() => setReplyTo(null)} />
               ) : (
                 <Button
                   type="button"
@@ -112,6 +98,29 @@ export function Discussion({
   );
 }
 
+function Reply({ hidden, parentId, onClose }: { hidden: React.ReactNode; parentId: string; onClose: () => void }) {
+  const [state, action] = useFormAction(postMessageAction);
+  return (
+    <form action={action} className="mt-3 space-y-2 border-l-2 border-accent/40 pl-4">
+      {hidden}
+      <input type="hidden" name="parentId" value={parentId} />
+      <label htmlFor={`reply-${parentId}`} className="sr-only">
+        Reply
+      </label>
+      <Textarea id={`reply-${parentId}`} name="body" required autoFocus className="min-h-[64px]" />
+      <FormError>{state.error}</FormError>
+      <div className="flex gap-2">
+        <SubmitButton tone="secondary" size="sm" pendingLabel="Replying…">
+          Reply
+        </SubmitButton>
+        <Button type="button" tone="ghost" size="sm" onClick={onClose}>
+          Cancel
+        </Button>
+      </div>
+    </form>
+  );
+}
+
 /**
  * The message box, with a file dropped onto it becoming an attachment.
  *
@@ -122,6 +131,12 @@ export function Discussion({
  */
 function Composer({ hidden, canAttach }: { hidden: React.ReactNode; canAttach: boolean }) {
   const [file, setFile] = useState<{ id: string; name: string } | null>(null);
+  const [state, action] = useFormAction(async (prev, data) => {
+    const result = await postMessageAction(prev, data);
+    // Posted: the next message must not carry this one's file again.
+    if (result.ok) setFile(null);
+    return result;
+  });
   const [percent, setPercent] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [over, setOver] = useState(false);
@@ -163,7 +178,7 @@ function Composer({ hidden, canAttach }: { hidden: React.ReactNode; canAttach: b
 
   return (
     <form
-      action={postMessageAction}
+      action={action}
       onDragOver={(e) => {
         if (!canAttach) return;
         e.preventDefault();
@@ -198,6 +213,7 @@ function Composer({ hidden, canAttach }: { hidden: React.ReactNode; canAttach: b
         }
       />
 
+      <FormError>{state.error}</FormError>
       {percent !== null ? (
         <p className="text-xs text-muted" role="status">
           Uploading… {percent}%

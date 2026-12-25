@@ -1,14 +1,13 @@
 'use client';
 
-import { useActionState } from 'react';
 import { Card, CardHeader, Field, FormError, Input } from './ui';
 import { SubmitButton } from './submit-button';
 import { createWorkspaceAction } from '@/server/actions/workspace';
-import { noState } from '@/server/actions/types';
 import { JoinPaste } from './join-paste';
+import { useFormAction } from './keep-typed';
 
 export function CreateWorkspaceForm() {
-  const [state, action] = useActionState(createWorkspaceAction, noState);
+  const [state, action] = useFormAction(createWorkspaceAction);
   return (
     <Card>
       <CardHeader

@@ -1,14 +1,13 @@
 'use client';
 
-import { useActionState } from 'react';
 import { Field, FormError, Input } from './ui';
 import { SubmitButton } from './submit-button';
 import { startGroupChatAction } from '@/server/actions/chat';
-import { noState } from '@/server/actions/types';
+import { useFormAction } from './keep-typed';
 
 /** Pick people, name it, and the conversation opens: only they can read it. */
 export function NewGroupChat({ people }: { people: { id: string; name: string }[] }) {
-  const [state, action] = useActionState(startGroupChatAction, noState);
+  const [state, action] = useFormAction(startGroupChatAction);
   if (people.length === 0) return null;
   return (
     <details className="group mt-3 rounded-lg border border-line" data-new-group>

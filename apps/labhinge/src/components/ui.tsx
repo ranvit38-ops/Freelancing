@@ -182,7 +182,7 @@ export function Field({
       </label>
       {children}
       {error ? (
-        <p className="text-sm text-danger" role="alert">
+        <p className="text-sm text-danger" role="alert" data-form-error="">
           {error}
         </p>
       ) : hint ? (
@@ -197,6 +197,7 @@ export function FormError({ children }: { children?: ReactNode }) {
   return (
     <p
       role="alert"
+      data-form-error=""
       className="break-words rounded-lg border border-danger/25 bg-danger/5 px-3 py-2 text-sm text-danger"
     >
       {children}

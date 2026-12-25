@@ -7,6 +7,7 @@ import { NotFoundInWorkspaceError } from '@/server/not-found';
 import { blockedReason, hasFeature } from '@/server/paywall';
 import * as q from '@/server/queries';
 import { dmParticipants } from '@/lib/dm';
+import { MAX_MESSAGE, MESSAGE_TOO_LONG } from '@/lib/validation';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -67,10 +68,11 @@ async function post(request: Request) {
     parentId?: string | null;
     fileId?: string | null;
   } | null;
-  const body = String(input?.body ?? '').trim().slice(0, 10_000);
+  const body = String(input?.body ?? '').trim();
   const channel = channelFrom(input?.channel ?? null);
   if (!input || !channel) return apiError(400, 'That channel does not exist.', { headers: NO_STORE });
   if (!body) return apiError(400, 'Type a message first.', { headers: NO_STORE });
+  if (body.length > MAX_MESSAGE) return apiError(413, MESSAGE_TOO_LONG, { headers: NO_STORE });
 
   const blocked = await blockedReason(session);
   if (blocked) return apiError(402, blocked, { headers: NO_STORE });

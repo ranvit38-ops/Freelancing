@@ -1,11 +1,10 @@
 'use client';
 
-import { useActionState } from 'react';
 import { FormError } from './ui';
 import { SubmitButton } from './submit-button';
 import { generateUpdateAction } from '@/server/actions/updates';
-import { noState } from '@/server/actions/types';
 import { experimentCode, formatDate } from '@/lib/display';
+import { useFormAction } from './keep-typed';
 
 export function GenerateUpdateForm({
   projectId,
@@ -16,7 +15,7 @@ export function GenerateUpdateForm({
   experiments: { id: string; number: number; title: string; performedOn: Date | string | null }[];
   preselected?: string[];
 }) {
-  const [state, action] = useActionState(generateUpdateAction, noState);
+  const [state, action] = useFormAction(generateUpdateAction);
 
   return (
     <form action={action} className="space-y-4 px-5 py-4">

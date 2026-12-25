@@ -1,13 +1,12 @@
 'use client';
 
 import Link from 'next/link';
-import { useActionState } from 'react';
 import { Card, Field, FormError, Input, Select, Textarea } from './ui';
 import { SubmitButton } from './submit-button';
 import { createProjectAction, updateProjectAction } from '@/server/actions/records';
-import { noState } from '@/server/actions/types';
 import { projectStatusLabel } from '@/lib/display';
 import type { ProjectStatus } from '@/db/schema';
+import { useFormAction } from './keep-typed';
 
 export function ProjectForm({
   projectId,
@@ -22,7 +21,7 @@ export function ProjectForm({
     tags: string;
   };
 }) {
-  const [state, action] = useActionState(projectId ? updateProjectAction : createProjectAction, noState);
+  const [state, action] = useFormAction(projectId ? updateProjectAction : createProjectAction);
   const value = initial ?? {
     name: '',
     description: '',

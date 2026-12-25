@@ -1,10 +1,9 @@
 'use client';
 
-import { useActionState } from 'react';
 import { Badge, Card, FormError } from './ui';
 import { SubmitButton } from './submit-button';
 import { sendTestEmailAction } from '@/server/actions/email';
-import { noState } from '@/server/actions/types';
+import { useFormAction } from './keep-typed';
 
 export function EmailCheck({
   problem,
@@ -17,7 +16,7 @@ export function EmailCheck({
   from: string | null;
   you: string;
 }) {
-  const [state, action] = useActionState(sendTestEmailAction, noState);
+  const [state, action] = useFormAction(sendTestEmailAction);
 
   return (
     <Card className="p-5">

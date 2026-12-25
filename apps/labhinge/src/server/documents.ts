@@ -9,7 +9,6 @@ import { getFile, putFile, removeFile } from './storage';
  */
 
 /** Plenty for a protocol or a thesis chapter; stops a paste of a whole book. */
-export const MAX_DOCUMENT_CHARS = 200_000;
 
 export function documentFilename(title: string): string {
   const clean = title.replace(/[\\/:*?"<>|\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120);
@@ -25,7 +24,7 @@ export async function createDocument(
   input: { title: string; body: string; private: boolean },
 ): Promise<string> {
   const filename = documentFilename(input.title);
-  const bytes = Buffer.from(input.body.slice(0, MAX_DOCUMENT_CHARS), 'utf8');
+  const bytes = Buffer.from(input.body, 'utf8');
   const storageKey = await putFile(s.workspaceId, filename, bytes, { written: true });
   return q.recordFile(s, {
     filename,
@@ -59,7 +58,7 @@ export async function saveDocument(
   input: { title: string; body: string; baseUpdatedAt: string | null },
 ): Promise<{ updatedAt: string; title: string }> {
   const filename = documentFilename(input.title);
-  const bytes = Buffer.from(input.body.slice(0, MAX_DOCUMENT_CHARS), 'utf8');
+  const bytes = Buffer.from(input.body, 'utf8');
   const storageKey = await putFile(s.workspaceId, filename, bytes, { written: true });
   try {
     const { replacedKey, updatedAt } = await q.saveDocumentVersion(s, fileId, {

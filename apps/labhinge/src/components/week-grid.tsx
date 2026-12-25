@@ -1,12 +1,12 @@
 'use client';
 
 import Link from 'next/link';
-import { useActionState, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Field, FormError, Input, Textarea, cx } from './ui';
 import { SubmitButton } from './submit-button';
 import { displayTime, fromMinutes, layOut } from '@/lib/calendar';
 import { createEventAction, deleteEventAction, updateEventAction } from '@/server/actions/calendar';
-import { noState } from '@/server/actions/types';
+import { useFormAction } from './keep-typed';
 
 export type GridEvent = {
   id: string;
@@ -240,7 +240,7 @@ function toDraft(e: GridEvent): Draft {
 /** Name a new event or change one, in a modal the browser manages (Esc closes it). */
 function EventDialog({ draft, onClose }: { draft: Draft; onClose: () => void }) {
   const editing = Boolean(draft.id);
-  const [state, action] = useActionState(editing ? updateEventAction : createEventAction, noState);
+  const [state, action] = useFormAction(editing ? updateEventAction : createEventAction);
   const dialog = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {

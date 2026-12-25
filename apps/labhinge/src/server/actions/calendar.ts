@@ -32,13 +32,14 @@ function readEvent(formData: FormData): { input: q.EventInput } | { state: Actio
   }
 
   const notes = String(formData.get('notes') ?? '').trim();
+  if (notes.length > 2000) return { state: { fieldErrors: { notes: 'Keep this under 2,000 characters' } } };
   return {
     input: {
       title: title.slice(0, 200),
       onDate,
       atTime: atTime || null,
       endTime: endTime || null,
-      notes: notes ? notes.slice(0, 2000) : null,
+      notes: notes || null,
     },
   };
 }

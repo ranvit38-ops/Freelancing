@@ -1,10 +1,9 @@
 'use client';
 
-import { useActionState } from 'react';
 import { AudiencePicker, useAudience, type AudienceKind, type Member } from './audience-picker';
 import { SubmitButton } from './submit-button';
 import { shareFileAction } from '@/server/actions/sharing';
-import { noState } from '@/server/actions/types';
+import { useFormAction } from './keep-typed';
 
 /** "Share" on one of your own files: pick who it is for, and they are told. */
 export function FileShare({
@@ -18,7 +17,7 @@ export function FileShare({
   current: AudienceKind;
   sharedWith: string[];
 }) {
-  const [state, action] = useActionState(shareFileAction, noState);
+  const [state, action] = useFormAction(shareFileAction);
   const audience = useAudience(current, sharedWith);
   return (
     <details className="group shrink-0">

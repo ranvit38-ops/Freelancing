@@ -1,19 +1,19 @@
 'use client';
 
 import Link from 'next/link';
-import { useActionState, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Button, Card, Field, FormError, Input, Select, Textarea, XIcon } from './ui';
 import { SubmitButton } from './submit-button';
 import { PendingFiles } from './experiment-dropzone';
 import { createExperimentAction, updateExperimentAction } from '@/server/actions/records';
 import { fillRecordAction } from '@/server/actions/ai';
-import { noState } from '@/server/actions/types';
 import { experimentCode, experimentStatusLabel } from '@/lib/display';
 import type { ExperimentStatus } from '@/db/schema';
 
 import { draftFromFormData, readDraft, writeDraft, type ConditionRow, type FormDraft } from '@/lib/form-draft';
 import { isMultiEntry, parseConditionLines } from '@/lib/bulk-input';
 import { takePrefill, type Prefill } from '@/lib/labbot-prefill';
+import { useFormAction } from './keep-typed';
 
 export type { ConditionRow };
 
@@ -98,7 +98,7 @@ function SectionCard({
 export function ExperimentForm(props: ExperimentFormProps) {
   const initial = props.initial ?? blank;
   const action = props.mode === 'create' ? createExperimentAction : updateExperimentAction;
-  const [state, formAction] = useActionState(action, noState);
+  const [state, formAction] = useFormAction(action);
   const [conditions, setConditions] = useState<ConditionRow[]>(
     initial.conditions.length > 0 ? initial.conditions : [emptyRow],
   );
@@ -125,6 +125,12 @@ export function ExperimentForm(props: ExperimentFormProps) {
     setUnsaved(readDraft(draftKey));
     return () => clearTimeout(timer.current);
   }, [draftKey]);
+
+  // Submitting clears the copy on this device. Not saved after all: keep one again.
+  useEffect(() => {
+    if (state.error) remember();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state]);
 
   function remember() {
     clearTimeout(timer.current);

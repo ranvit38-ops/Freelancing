@@ -1,13 +1,12 @@
 'use client';
 
-import { useActionState } from 'react';
 import { Card, CardHeader, Field, FormError, Select, Textarea } from './ui';
 import { SubmitButton } from './submit-button';
 import { inviteMemberAction } from '@/server/actions/invites';
-import { noState } from '@/server/actions/types';
+import { useFormAction } from './keep-typed';
 
 export function InviteForm({ canInvite }: { canInvite: boolean }) {
-  const [state, action] = useActionState(inviteMemberAction, noState);
+  const [state, action] = useFormAction(inviteMemberAction);
 
   return (
     <Card>

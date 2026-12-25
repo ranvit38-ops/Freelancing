@@ -1,12 +1,12 @@
 'use client';
 
-import { useActionState, useState } from 'react';
+import { useState } from 'react';
 import { Badge, Card, CardHeader, Field, FormError, Input, Select, Textarea } from './ui';
 import { SubmitButton } from './submit-button';
 import { ConfirmSubmit } from './file-upload';
 import { saveUpdateAction, deleteUpdateAction } from '@/server/actions/updates';
-import { noState } from '@/server/actions/types';
 import { sourceLabel, type SectionSource, type UpdateSection } from '@/lib/research-update';
+import { useFormAction } from './keep-typed';
 
 const sourceTone: Record<SectionSource, 'neutral' | 'accent' | 'warn'> = {
   record: 'neutral',
@@ -32,7 +32,7 @@ export function UpdateEditor({
   /** False on a plan without PowerPoint export. */
   canExport: boolean;
 }) {
-  const [state, action] = useActionState(saveUpdateAction, noState);
+  const [state, action] = useFormAction(saveUpdateAction);
   const [rows, setRows] = useState(sections);
 
   const update = (i: number, patch: Partial<UpdateSection>) =>
