@@ -18,7 +18,7 @@ async function get(_request: Request, props: { params: Promise<{ updateId: strin
   const session = await getSession();
   if (!session) return apiError(401, 'Not authenticated');
 
-  // The pricing page says PowerPoint export starts at Lab. A download URL
+  // Every plan includes this today. The check stays because a download URL
   // anyone can paste is not gated by hiding the button.
   if (!(await hasFeature(session, 'pptxExport'))) {
     return apiError(402, featureNotIncluded('PowerPoint export'));

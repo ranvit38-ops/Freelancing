@@ -248,6 +248,10 @@ jobs:
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
         run: |
+          # A pasted token often brings a space. GitHub hides only the exact
+          # secret, so the cleaned one has to be hidden as well.
+          VERCEL_TOKEN=$(printf %s "$VERCEL_TOKEN" | tr -d '[:space:]')
+          if [ -n "$VERCEL_TOKEN" ]; then echo "::add-mask::$VERCEL_TOKEN"; fi
           if [ -z "$VERCEL_TOKEN" ]; then
             echo "::warning::NOT deployed. Add the VERCEL_TOKEN secret (apps/labhinge/DEPLOY.md, Automatic updates)."
             exit 0
