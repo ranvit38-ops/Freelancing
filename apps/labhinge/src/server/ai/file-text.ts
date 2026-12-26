@@ -1,5 +1,5 @@
 import JSZip from 'jszip';
-import { decodeXml, readXlsxGrid } from '@/lib/xlsx';
+import { decodeXml, elements, readXlsxGrid } from '@/lib/xlsx';
 
 /**
  * The words inside an uploaded file, so LabBot can answer from what a
@@ -26,12 +26,8 @@ export function canExtractText(filename: string): boolean {
 
 function paragraphsOf(xml: string, paragraphTag: string, textTag: string): string {
   return xml
-    .split(new RegExp(`</${paragraphTag}>`))
-    .map((chunk) =>
-      [...chunk.matchAll(new RegExp(`<${textTag}(?:\\s[^>]*)?>([^<]*)</${textTag}>`, 'g'))]
-        .map((m) => decodeXml(m[1] ?? ''))
-        .join(''),
-    )
+    .split(`</${paragraphTag}>`)
+    .map((chunk) => elements(chunk, textTag).map((t) => decodeXml(t.inner)).join(''))
     .filter((line) => line.trim().length > 0)
     .join('\n');
 }

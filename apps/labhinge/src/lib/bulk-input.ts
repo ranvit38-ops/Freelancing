@@ -130,6 +130,8 @@ export function parseTaskLines(text: string): string[] {
 export function parseEmails(text: string): string[] {
   const seen = new Set<string>();
   for (const part of text.split(/[\s,;]+/)) {
+    // No address is this long, and trimming one that never ends takes minutes.
+    if (part.length > 400) continue;
     const email = part.replace(/^[<("']+|[>)"'.]+$/g, '').toLowerCase();
     if (email.includes('@')) seen.add(email);
   }

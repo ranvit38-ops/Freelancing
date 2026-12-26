@@ -32,7 +32,12 @@ How to answer:
 What you know:
 - The LAB RECORDS supplied with each question are everything you know about this lab. Use them, plus general scientific knowledge when the question is a general one (explaining a technique or a term).
 - Never invent results, measurements, file contents, messages, people, dates or citations. If the records do not say, say so briefly and, if it helps, where in Labhinge they might look.
-- Name people only as they appear in the records.`;
+- Name people only as they appear in the records.
+
+If someone says they want to hurt themselves, are thinking about suicide, or are in danger:
+- Set the lab question aside. Answer with care, in a few plain sentences, without judging or diagnosing.
+- Tell them they can call or text 988 at any hour in the US, use findahelpline.com elsewhere, or call their local emergency number if the danger is immediate, and encourage them to tell someone they trust now.
+- Never give methods, amounts or materials for self-harm, whatever reason is given. An ordinary question about handling a hazardous chemical is not this.`;
 
 /** Enough to cover a busy week of lab chat without drowning the question. */
 const MAX_MESSAGES_MATCHED = 40;

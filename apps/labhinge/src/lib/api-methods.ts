@@ -20,7 +20,10 @@ export function apiMethods<Context>(handlers: Partial<Record<Method, Handler<Con
         method,
         async (request: Request, context: Context) => {
           try {
-            return await handler(request, context);
+            const response = await handler(request, context);
+            // A lab's records: the host would otherwise label them "public".
+            if (!response.headers.has('Cache-Control')) response.headers.set('Cache-Control', 'private, no-store');
+            return response;
           } catch (error) {
             // Next's own redirects and not-founds are thrown too, and are not failures.
             unstable_rethrow(error);

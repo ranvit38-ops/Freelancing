@@ -23,6 +23,13 @@ describe('apiMethods', () => {
     log.mockRestore();
   });
 
+  it('never lets a lab’s records be labelled public, unless a route says otherwise', async () => {
+    const plain = await apiMethods({ GET: () => Response.json({}) }).GET(request, undefined);
+    expect(plain.headers.get('Cache-Control')).toBe('private, no-store');
+    const own = await apiMethods({ GET: () => new Response('', { headers: { 'Cache-Control': 'max-age=60' } }) }).GET(request, undefined);
+    expect(own.headers.get('Cache-Control')).toBe('max-age=60');
+  });
+
   it('lets a redirect through', async () => {
     await expect(apiMethods({ GET: () => redirect('/login') }).GET(request, undefined)).rejects.toThrow('NEXT_REDIRECT');
   });

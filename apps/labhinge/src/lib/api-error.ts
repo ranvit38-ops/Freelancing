@@ -27,6 +27,7 @@ export const API_ERRORS = {
 export function apiError(status: number, error: string, init: { hint?: string; headers?: HeadersInit; retryAfterSec?: number } = {}): Response {
   const known = API_ERRORS[status as keyof typeof API_ERRORS] ?? API_ERRORS[status < 500 ? 400 : 500];
   const headers = new Headers(init.headers);
+  if (!headers.has('Cache-Control')) headers.set('Cache-Control', 'no-store');
   if (init.retryAfterSec) headers.set('Retry-After', String(Math.ceil(init.retryAfterSec)));
   return Response.json({ error, code: known.code, hint: init.hint ?? known.hint }, { status, headers });
 }

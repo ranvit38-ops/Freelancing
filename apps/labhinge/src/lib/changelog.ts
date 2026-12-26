@@ -10,6 +10,11 @@ export type ChangelogEntry = { date: string; title: string; body: string };
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-26',
+    title: 'Safer uploads, and a fuller privacy statement',
+    body: 'A spreadsheet or Word file built to jam the server is now read or refused straight away. The privacy statement now also covers the sign-in details your browser remembers, Vimeo videos, and what is kept after an account is deleted. Nothing new is being collected.',
+  },
+  {
+    date: '2026-12-26',
     title: 'Easier to find your way around, and typos in emails are caught',
     body: 'Every section in the menu has its own icon, setting up a new lab is one clear next step, and pages start higher on the screen. Signing up or inviting someone now refuses an address that cannot exist, so a mistyped email is caught before the invitation goes nowhere.',
   },

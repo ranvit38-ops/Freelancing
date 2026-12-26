@@ -115,7 +115,7 @@ export function WeekGrid({
                       title={c.title}
                       className={cx(
                         'block truncate rounded-md px-1.5 py-0.5 text-[11px] font-medium hover:opacity-80',
-                        c.tone === 'warn' && 'bg-warn/15 text-warn',
+                        c.tone === 'warn' && 'bg-warn/10 text-warn',
                         c.tone === 'teal' && 'bg-teal/15 text-fg',
                         c.tone === 'done' && 'bg-raised text-subtle line-through',
                       )}

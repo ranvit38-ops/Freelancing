@@ -293,7 +293,7 @@ function Chip({ item }: { item: Item }) {
         title={`Task due: ${item.title}${item.who ? ` (${item.who})` : ''}`}
         className={cx(
           'block truncate rounded-md px-1.5 py-0.5 text-[11px] font-medium hover:opacity-80',
-          item.done ? 'bg-raised text-subtle line-through' : 'bg-warn/15 text-warn',
+          item.done ? 'bg-raised text-subtle line-through' : 'bg-warn/10 text-warn',
         )}
       >
         Due: {item.title}

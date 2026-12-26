@@ -21,7 +21,43 @@ export function columnIndex(reference: string): number {
   if (!letters) throw new XlsxError(`Unreadable cell reference: ${reference}`);
   let index = 0;
   for (const char of letters) index = index * 26 + (char.charCodeAt(0) - 64);
+  // Excel's last column is XFD. A made-up "ZZZZZZZ1" would ask for billions of empty cells.
+  if (index > 16_384) throw new XlsxError(`Unreadable cell reference: ${reference.slice(0, 20)}`);
   return index - 1;
+}
+
+/**
+ * Every <tag> in the text, in order: its attributes and what is inside it.
+ *
+ * Found by searching forward, never by a regular expression over the whole
+ * document: on a file made of unclosed tags, those rescan the rest of the
+ * file from every one, and a few kilobytes hold the server for minutes.
+ */
+export function elements(xml: string, tag: string): { attrs: string; inner: string }[] {
+  const found: { attrs: string; inner: string }[] = [];
+  const open = `<${tag}`;
+  const close = `</${tag}>`;
+  let at = xml.indexOf(open);
+  while (at !== -1) {
+    const from = at + open.length;
+    // "<c" is also how "<col" starts.
+    if (!/[\s/>]/.test(xml[from] ?? '')) {
+      at = xml.indexOf(open, from);
+      continue;
+    }
+    const end = xml.indexOf('>', from);
+    if (end === -1) break;
+    if (xml[end - 1] === '/') {
+      found.push({ attrs: xml.slice(from, end - 1), inner: '' });
+      at = xml.indexOf(open, end);
+      continue;
+    }
+    const until = xml.indexOf(close, end);
+    if (until === -1) break;
+    found.push({ attrs: xml.slice(from, end), inner: xml.slice(end + 1, until) });
+    at = xml.indexOf(open, until);
+  }
+  return found;
 }
 
 const ENTITIES: Record<string, string> = {
@@ -40,13 +76,12 @@ export function decodeXml(text: string): string {
 
 /** Concatenates the <t> runs inside one shared-string or inline-string node. */
 function textOf(xml: string): string {
-  const parts = [...xml.matchAll(/<t(?:\s[^>]*)?>([\s\S]*?)<\/t>/g)].map((m) => m[1] ?? '');
-  return decodeXml(parts.join(''));
+  return decodeXml(elements(xml, 't').map((t) => t.inner).join(''));
 }
 
 function sharedStrings(xml: string | null): string[] {
   if (!xml) return [];
-  return [...xml.matchAll(/<si>([\s\S]*?)<\/si>/g)].map((m) => textOf(m[1] ?? ''));
+  return elements(xml, 'si').map((si) => textOf(si.inner));
 }
 
 /** Reads the first worksheet into a rectangular array of cell strings. */
@@ -70,24 +105,21 @@ export async function readXlsxGrid(data: Buffer): Promise<string[][]> {
   const shared = sharedStrings(sharedXml);
 
   const grid: string[][] = [];
-  for (const rowMatch of sheetXml.matchAll(/<row[^>]*>([\s\S]*?)<\/row>/g)) {
+  for (const row of elements(sheetXml, 'row')) {
     const cells: string[] = [];
-    for (const cellMatch of (rowMatch[1] ?? '').matchAll(/<c\b([^>]*)\/>|<c\b([^>]*)>([\s\S]*?)<\/c>/g)) {
-      const attrs = cellMatch[1] ?? cellMatch[2] ?? '';
-      const inner = cellMatch[3] ?? '';
+    for (const { attrs, inner } of elements(row.inner, 'c')) {
       const reference = attrs.match(/r="([A-Z]+\d+)"/)?.[1];
       const type = attrs.match(/t="([^"]+)"/)?.[1];
 
+      const stored = elements(inner, 'v')[0]?.inner ?? '';
+
       let value = '';
       if (type === 's') {
-        const index = Number(inner.match(/<v>([\s\S]*?)<\/v>/)?.[1] ?? '');
-        value = shared[index] ?? '';
+        value = shared[Number(stored)] ?? '';
       } else if (type === 'inlineStr') {
         value = textOf(inner);
-      } else if (type === 'str') {
-        value = decodeXml(inner.match(/<v>([\s\S]*?)<\/v>/)?.[1] ?? '');
       } else {
-        value = decodeXml(inner.match(/<v>([\s\S]*?)<\/v>/)?.[1] ?? '');
+        value = decodeXml(stored);
       }
 
       // Honour the cell reference so gaps become empty cells, not shifted ones.

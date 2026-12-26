@@ -30,7 +30,9 @@ export default function PrivacyPage() {
           'Answers you give to our feedback questions.',
           'Which version of the Terms and this statement you agreed to, and when.',
           'A count of AI requests, with who made each and which feature, for the monthly allowance.',
-          'Our hosting provider keeps basic request logs, such as IP addresses and the pages requested, for a limited time, to run and protect the service.',
+          'Our hosting provider keeps basic request logs, such as IP addresses, the pages requested, and the addresses our emails went to, for a limited time, to run and protect the service.',
+          'To stop password guessing and spam, a short-lived count of attempts, kept against the email address or IP address they came from.',
+          'The email address each free trial was given to, so that one person gets one trial.',
         ],
       ],
     },
@@ -49,6 +51,7 @@ export default function PrivacyPage() {
         [
           'Anthropic, for the AI features (LabBot, filling in a run from a description, analysis, catch-up briefings and document revisions). When you use one, the parts of your lab\'s records it needs are sent: for example the experiments, notes, protocols, tasks and messages you can see that relate to your question, people\'s names in them, file names, text taken from relevant uploaded files, and at most one relevant PDF in full. Anthropic processes this to produce the answer, under commercial terms that do not allow it to train models on what we send, and may keep it for a limited time for safety and abuse monitoring. If your lab adds its own Claude key, its requests go to Anthropic on the lab\'s own account instead, under the lab\'s own agreement with Anthropic; the key is stored encrypted and never shown again.',
           'Google, if you use it. Signing in with Google, importing files from Google Drive or linking a Google Sheet to a run (only the files you pick; the access token stays in your browser and is not stored, and a linked Sheet keeps only its Drive file id so it can be refreshed), and viewing Google Sheets, Docs or YouTube links your lab added, which load from Google and may set Google\'s own cookies under Google\'s privacy policy.',
+          'Vimeo, if your lab adds a Vimeo link to a run. The video loads from Vimeo on that page, under Vimeo\'s privacy policy.',
           'Stripe, for payments. You pay on Stripe\'s own checkout page; your payment details go to Stripe, which tells us only whether the subscription is active and when it renews.',
           'Our email provider (Resend), which receives the address and contents of each email we send: invitations, password resets, notices, and documents or answers you choose to email.',
           'The NIH PubMed service, which receives your literature search terms and nothing about your lab.',
@@ -62,8 +65,8 @@ export default function PrivacyPage() {
       title: 'Cookies and browser storage',
       body: [
         'A cookie holding your sign-in token (HttpOnly, SameSite=lax, and Secure on the live site), and one remembering which lab you last opened. Signing in with Google sets short-lived cookies that are deleted once sign-in finishes.',
-        'Your browser also keeps, on your device only: your light or dark theme, whether the LabBot panel is open, unsent form drafts, your reading-path progress, and which version of the site the tab loaded.',
-        'There is no advertising, no analytics and no tracking across other websites, so there is nothing for a browser\'s Do Not Track setting to turn off. Embedded Google content is the one exception noted above.',
+        'Your browser also keeps, on your device only: the email address and name you last signed in with and how, so signing in again is quicker ("Not you?" on the login page forgets it); your light or dark theme, whether the LabBot panel is open, unsent form drafts, your reading-path progress, and which version of the site the tab loaded.',
+        'There is no advertising, no analytics and no tracking across other websites, so there is nothing for a browser\'s Do Not Track setting to turn off. Embedded Google and Vimeo content is the one exception, noted above.',
       ],
     },
     {
@@ -74,10 +77,11 @@ export default function PrivacyPage() {
           'Deleting a project, run, sample, note, task, message or research update removes that record. Files uploaded to a project or run stay in the lab\'s Files until they are deleted there.',
           'Deleting a file removes the stored file.',
           'An owner can delete a whole lab, and anyone can delete their own account, from Settings. That removes the lab\'s records, its activity log and its stored files straight away.',
+          'After an account is deleted we keep only the record that its email address has had a free trial. Write to us and we will remove that too.',
           'Our providers\' backups may keep copies for a limited time until they expire.',
           'Ending a paid plan never deletes anything. The lab becomes read-only, and every record, file and dataset stays readable.',
         ],
-        'To get a copy of everything in a lab, the lab\'s owner can write to the contact address below and we will provide an export within 30 days.',
+        'An owner or admin can download a copy of the lab\'s records and files at any time from Settings. If that does not cover something, write to the contact address below and we will provide it within 30 days.',
       ],
     },
     {
