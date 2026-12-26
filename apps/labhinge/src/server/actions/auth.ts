@@ -17,6 +17,7 @@ import { seedExampleProject } from '../example-project';
 import { acceptInvite, compOwnerWorkspace, findInviteByToken, findWorkspaceByJoinCode, startTrial } from '../queries';
 import { createSession, destroySession, getSession, markEmailVerified, selectWorkspace } from '../auth';
 import { removeWorkspaceFiles } from '../storage';
+import { emailProblem } from '../email-address';
 import { googleConfigured, isOwnerEmail } from '../google';
 import { joinedLabEmail, sendConfirmation, welcomeEmail } from '../account-emails';
 import { MailNotConfiguredError, absoluteUrl, mailConfigured, publicBaseUrl, sendEmail } from '../mailer';
@@ -107,6 +108,8 @@ export async function signupAction(_prev: ActionState, formData: FormData): Prom
   if (existing.length > 0) {
     return { fieldErrors: { email: 'An account with this email already exists' } };
   }
+  const unreal = await emailProblem(email);
+  if (unreal) return { fieldErrors: { email: unreal } };
 
   // An invite link may have carried them here; joining that workspace is then
   // the whole point, and creating a second empty one would be wrong.

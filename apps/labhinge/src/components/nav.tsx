@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { SectionIcon } from './icons';
 import { cx } from './ui';
 
 export type NavItem = { href: string; label: string; badge?: number };
@@ -26,10 +27,11 @@ export function NavList({ items, className }: { items: NavItem[]; className?: st
               aria-current={active ? 'page' : undefined}
               className={cx(
                 'flex items-center justify-between rounded-lg px-3 py-1.5 text-sm transition-colors',
-                active ? 'bg-accent-soft font-semibold text-accent' : 'text-muted hover:bg-raised hover:text-fg',
+                active ? 'bg-accent-soft font-medium text-accent' : 'text-muted hover:bg-raised hover:text-fg',
               )}
             >
               <span className="flex min-w-0 items-center gap-2.5">
+                <SectionIcon href={item.href} />
                 <span className="truncate">{item.label}</span>
               </span>
               {item.badge ? (

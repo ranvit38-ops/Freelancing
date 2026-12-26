@@ -9,6 +9,11 @@ export type ChangelogEntry = { date: string; title: string; body: string };
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: '2026-12-26',
+    title: 'Easier to find your way around, and typos in emails are caught',
+    body: 'Every section in the menu has its own icon, setting up a new lab is one clear next step, and pages start higher on the screen. Signing up or inviting someone now refuses an address that cannot exist, so a mistyped email is caught before the invitation goes nowhere.',
+  },
+  {
     date: '2026-12-25',
     title: 'Long text is kept whole, and a failed save keeps what you typed',
     body: 'A long Word or text protocol used to lose everything after about three pages when it was uploaded, and long notes could lose their end. Both now keep every line. If you uploaded a long protocol before today, add the file again as a new version. When a save is refused or the connection drops, the form keeps your text instead of emptying.',

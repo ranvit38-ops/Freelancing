@@ -29,7 +29,7 @@ export default async function PeoplePage() {
         description={`Everyone in ${session.workspaceName}. Share the join link in your group chat and the whole lab is in.`}
       />
 
-      <div className="grid gap-5 lg:grid-cols-3 [&>*]:min-w-0">
+      <div className="grid items-start gap-5 lg:grid-cols-3 [&>*]:min-w-0">
         <Card className="lg:col-span-2">
           <CardHeader title="In this lab" description={`${members.length} ${members.length === 1 ? 'person' : 'people'}`} />
           <ul className="divide-y divide-line">

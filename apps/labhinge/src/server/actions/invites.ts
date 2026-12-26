@@ -8,6 +8,7 @@ import { PLANS } from '@/lib/plans';
 import { isValidEmail } from '@/lib/validation';
 import { parseEmails } from '@/lib/bulk-input';
 import { MailNotConfiguredError, MailSendError, absoluteUrl, mailConfigured, publicBaseUrl, sendEmail } from '../mailer';
+import { emailProblem } from '../email-address';
 import { linkForViewer } from '../origin';
 import { requireSession } from '../authz';
 import { workspacePlan } from '../paywall';
@@ -42,6 +43,10 @@ export async function inviteMemberAction(
         email: invalid.length ? `Not a valid address: ${invalid.slice(0, 3).join(', ')}` : 'Enter a valid email address',
       },
     };
+  }
+  const unreal = (await Promise.all(emails.map(async (e) => ((await emailProblem(e)) ? e : null)))).filter(Boolean);
+  if (unreal.length) {
+    return { fieldErrors: { email: `Not a real address: ${unreal.slice(0, 3).join(', ')}. Check the spelling.` } };
   }
   const role = formData.get('role') === 'admin' ? 'admin' : 'member';
 

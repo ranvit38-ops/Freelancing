@@ -308,6 +308,10 @@ await step('sign-up refuses a disposable address', async () => {
   await signUp(pi.page, { name: 'Dr Pat Investigator', email: `x${stamp}@mailinator.com`, lab: 'Pipeline Lab' });
   await expectText(pi.page, 'permanent address');
 });
+await step('sign-up refuses an address that cannot exist', async () => {
+  await signUp(pi.page, { name: 'Dr Pat Investigator', email: 'f@gmail.com', lab: 'Pipeline Lab' });
+  await expectText(pi.page, 'not a real Gmail address');
+});
 await step('sign-up creates the lab and lands on the dashboard', async () => {
   await clearFake(MAIL);
   await signUp(pi.page, { name: 'Dr Pat Investigator', email: piEmail, lab: 'Pipeline Lab' });

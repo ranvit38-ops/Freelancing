@@ -31,7 +31,7 @@ export function pilotMode(): boolean {
 
 /** The line shown on every page of a pilot deployment. */
 export function pilotBanner(): string {
-  return `Free pilot: every ${PLANS[PILOT_PLAN].name} feature is on, for ${PLANS[PILOT_PLAN].seats} people${aiConfigured() ? `, with ${TRYING_AI_PER_MONTH} AI requests a month` : ''}, with nothing to pay and no end date.${aiConfigured() ? '' : ' AI features are coming soon.'}`;
+  return `Free pilot: every ${PLANS[PILOT_PLAN].name} feature, up to ${PLANS[PILOT_PLAN].seats} people, nothing to pay.${aiConfigured() ? ` ${TRYING_AI_PER_MONTH} AI requests a month.` : ''}${aiConfigured() ? '' : ' AI features are coming soon.'}`;
 }
 
 export const WOULD_PAY = ['yes', 'maybe', 'no'] as const;

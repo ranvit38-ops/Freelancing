@@ -115,7 +115,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             </option>
           ))}
         </select>
-        <Button type="submit" tone="ghost" size="sm" className="mt-1 w-full justify-start px-2">
+        <Button type="submit" tone="ghost" size="sm" className="mt-1 w-full !justify-start px-2">
           Switch workspace
         </Button>
       </form>
@@ -130,7 +130,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <p className="truncate px-3 text-sm font-medium">{session.userName}</p>
       <p className="truncate px-3 text-xs text-muted">{session.userEmail}</p>
       <form action={logoutAction} className="mt-2 px-1">
-        <Button type="submit" tone="ghost" size="sm" className="w-full justify-start">
+        <Button type="submit" tone="ghost" size="sm" className="w-full !justify-start !px-2">
           Log out
         </Button>
       </form>
@@ -195,9 +195,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
       <main id="main" tabIndex={-1} data-app-main className="min-w-0 flex-1 outline-none">
         {pilotMode() ? (
-          <div className="border-b border-accent/25 bg-accent/5 px-5 py-2.5 text-sm text-accent sm:px-8">
+          <div className="border-b border-line px-5 py-2 text-xs text-muted sm:px-8">
             {pilotBanner()}{' '}
-            <Link href="/billing" className="font-medium underline underline-offset-2">
+            <Link href="/billing" className="font-medium text-accent underline underline-offset-2">
               Tell us what it is worth
             </Link>
           </div>

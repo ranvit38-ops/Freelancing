@@ -187,7 +187,7 @@ export default async function ExperimentPage(props: { params: Promise<{ experime
             <h2 className="mb-4 text-sm font-semibold tracking-tight">Record</h2>
             <DefinitionList
               items={[
-                { term: 'Date performed', value: formatDate(experiment.performedOn) },
+                { term: 'Date performed', value: experiment.performedOn ? formatDate(experiment.performedOn) : <span className="text-muted">Not recorded</span> },
                 { term: 'Researcher', value: experiment.researcherName ?? 'not recorded' },
                 {
                   term: 'Protocol',
@@ -234,7 +234,7 @@ export default async function ExperimentPage(props: { params: Promise<{ experime
                 <h3 className="text-xs font-medium text-subtle">
                   Original data
                 </h3>
-                <div className={experiment.dataLocation ? 'mt-1 break-all font-mono' : 'mt-1'}>
+                <div className={experiment.dataLocation ? 'mt-1 break-all font-mono text-sm' : 'mt-1 text-sm'}>
                   <Prose text={experiment.dataLocation} />
                 </div>
               </div>
