@@ -945,7 +945,10 @@ await step('add a task for the whole lab, then tick it off', async () => {
   await P.getByRole('button', { name: 'Add task' }).click();
   await expectText(P, 'Calibrate the tensiometer');
   await P.getByRole('checkbox', { name: 'Mark "Calibrate the tensiometer" done' }).first().click();
-  await P.getByRole('checkbox', { name: 'Reopen "Calibrate the tensiometer"' }).first().waitFor({ timeout: 10_000 });
+  // A wrong tick can be taken back from the bar that follows it.
+  await P.getByRole('button', { name: 'Undo' }).click();
+  await P.getByRole('checkbox', { name: 'Mark "Calibrate the tensiometer" done' }).first().click();
+  await P.getByRole('button', { name: 'Undo' }).waitFor({ timeout: 10_000 });
   await P.waitForTimeout(1000);
   await P.reload();
   await expectText(P, 'Done · 1');

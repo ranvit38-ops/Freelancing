@@ -1,3 +1,4 @@
+import { ViewTransition } from 'react';
 import Link from 'next/link';
 import { ButtonLink, Card, CardHeader, EmptyState, PageHeader, cx } from '@/components/ui';
 import { ExperimentList } from '@/components/records';
@@ -113,28 +114,30 @@ export default async function HomePage() {
               {mine.slice(0, 5).map((t) => {
                 const due = dueLabel(t.dueOn, today);
                 return (
-                  <li key={t.id} className="flex items-center gap-3 pl-5 hover:bg-raised">
-                    <TaskCheck taskId={t.id} done={false} title={t.title} />
-                    <Link href={`/tasks/${t.id}`} className="flex min-w-0 flex-1 items-center gap-3 py-3 pr-5">
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-sm font-medium">{t.title}</span>
-                        <span className="block truncate text-xs text-muted">
-                          {t.forEveryone ? 'Whole lab' : 'You'}
-                          {t.projectName ? ` · ${t.projectName}` : ''}
+                  <ViewTransition key={t.id} default="none" enter="move" exit="move" update="move">
+                    <li className="flex items-center gap-3 pl-5 hover:bg-raised">
+                      <TaskCheck taskId={t.id} done={false} was={t.status} title={t.title} />
+                      <Link href={`/tasks/${t.id}`} className="flex min-w-0 flex-1 items-center gap-3 py-3 pr-5">
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-sm font-medium">{t.title}</span>
+                          <span className="block truncate text-xs text-muted">
+                            {t.forEveryone ? 'Whole lab' : 'You'}
+                            {t.projectName ? ` · ${t.projectName}` : ''}
+                          </span>
                         </span>
-                      </span>
-                      {t.dueOn ? (
-                        <span
-                          className={cx(
-                            'shrink-0 rounded-md px-1.5 py-0.5 text-xs font-medium',
-                            due.tone === 'overdue' ? 'bg-danger/10 text-danger' : due.tone === 'soon' ? 'bg-warn/10 text-warn' : 'text-muted',
-                          )}
-                        >
-                          {due.text}
-                        </span>
-                      ) : null}
-                    </Link>
-                  </li>
+                        {t.dueOn ? (
+                          <span
+                            className={cx(
+                              'shrink-0 rounded-md px-1.5 py-0.5 text-xs font-medium',
+                              due.tone === 'overdue' ? 'bg-danger/10 text-danger' : due.tone === 'soon' ? 'bg-warn/10 text-warn' : 'text-muted',
+                            )}
+                          >
+                            {due.text}
+                          </span>
+                        ) : null}
+                      </Link>
+                    </li>
+                  </ViewTransition>
                 );
               })}
             </ul>

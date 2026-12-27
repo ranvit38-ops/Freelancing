@@ -1,8 +1,9 @@
+import { ViewTransition } from 'react';
 import Link from 'next/link';
 import { TaskComposer } from '@/components/task-forms';
 import { TaskCheck } from '@/components/task-check';
 import { TaskRow, type TaskSummary } from '@/components/task-row';
-import { Card, CardHeader, PageHeader, cx } from '@/components/ui';
+import { Card, CardHeader, Count, PageHeader, cx } from '@/components/ui';
 import { byDeadline, dueLabel, progressByPerson, todayIso } from '@/lib/tasks';
 import { requireSession } from '@/server/authz';
 import { listProjects, listTasks, listWorkspaceMembers } from '@/server/queries';
@@ -73,7 +74,9 @@ export default async function TasksPage(props: { searchParams: Promise<{ view?: 
       : null;
 
   const row = (t: TaskSummary) => (
-    <TaskRow key={t.id} task={t} members={members} currentUserId={session.userId} today={today} />
+    <ViewTransition key={t.id} name={`task-${t.id}`} default="none" enter="move" exit="move" update="move" share="move">
+      <TaskRow task={t} members={members} currentUserId={session.userId} today={today} />
+    </ViewTransition>
   );
 
   return (
@@ -200,7 +203,7 @@ function Stat({
             : 'border-line bg-surface',
       )}
     >
-      <span className="text-lg font-semibold tabular-nums">{value}</span>
+      <span className="text-lg font-semibold tabular-nums"><Count value={value} /></span>
       <span className="ml-1.5 text-sm">{label}</span>
     </Link>
   );

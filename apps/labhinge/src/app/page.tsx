@@ -2,6 +2,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { LogoMark } from '@/components/logo';
 import { ButtonLink } from '@/components/ui';
+import { PointerPlay } from '@/components/pointer-play';
 import { RunFigure } from '@/components/run-figure';
 import { WhyNotFree } from '@/components/why-not-free';
 import { STEPS } from '@/lib/agent-markdown';
@@ -65,7 +66,8 @@ export default async function LandingPage(props: { searchParams?: Promise<{ acco
           </p>
         ) : null}
         {/* Hero */}
-        <section className="overflow-hidden border-b border-line">
+        <PointerPlay />
+        <section data-spot className="overflow-hidden border-b border-line">
           <div className="mx-auto max-w-6xl px-6 pt-16 sm:pt-20">
             <div className="grid items-end gap-x-16 gap-y-6 lg:grid-cols-[1.25fr_1fr]">
               <h1 className="text-4xl font-semibold leading-[1.05] tracking-tight sm:text-6xl">
@@ -77,7 +79,7 @@ export default async function LandingPage(props: { searchParams?: Promise<{ acco
                   without opening a single file.
                 </p>
                 <div className="mt-6 flex flex-wrap gap-3">
-                  <ButtonLink href={primaryHref}>{primaryLabel}</ButtonLink>
+                  <ButtonLink data-magnet href={primaryHref}>{primaryLabel}</ButtonLink>
                   <ButtonLink href="/guide" tone="secondary">
                     See the tutorial
                   </ButtonLink>
@@ -209,7 +211,7 @@ export default async function LandingPage(props: { searchParams?: Promise<{ acco
                 Create a workspace for your lab. It takes about a minute.
               </p>
             </div>
-            <ButtonLink href={primaryHref} tone="secondary">{primaryLabel}</ButtonLink>
+            <ButtonLink data-magnet href={primaryHref} tone="secondary">{primaryLabel}</ButtonLink>
           </div>
         </section>
       </main>

@@ -407,7 +407,7 @@ export function LabBotPanel({
           </div>
         </div>
 
-        <div role="group" aria-label="What LabBot does" className="flex gap-1 border-b border-line px-4 py-2">
+        <div role="group" aria-label="What LabBot does" className="tabset flex gap-1 border-b border-line px-4 py-2 before:rounded-lg before:bg-accent-soft">
           {(
             [
               ['ask', 'Ask'],

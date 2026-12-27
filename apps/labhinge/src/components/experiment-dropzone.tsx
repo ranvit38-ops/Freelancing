@@ -77,8 +77,8 @@ export function ExperimentDropzone({
             setOver(false);
             void read(Array.from(e.dataTransfer.files));
           }}
-          className={`rounded-xl border-2 border-dashed px-5 py-8 text-center transition-colors ${
-            over ? 'border-accent bg-accent/5' : 'border-line bg-raised'
+          className={`rounded-xl border-2 border-dashed px-5 py-8 text-center transition ${
+            over ? 'scale-[1.02] border-accent bg-accent/5 shadow-pop' : 'border-line bg-raised'
           }`}
         >
           <p className="text-sm font-medium">

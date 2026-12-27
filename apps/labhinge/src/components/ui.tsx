@@ -1,7 +1,7 @@
 import { RichText } from './rich-text';
 import Link from 'next/link';
 import { forwardRef } from 'react';
-import type { ComponentProps, ReactNode } from 'react';
+import type { ComponentProps, CSSProperties, ReactNode } from 'react';
 
 /*
  * One small set of primitives shared by every screen. Kept in a single file on
@@ -18,7 +18,7 @@ type ButtonTone = 'primary' | 'secondary' | 'ghost' | 'danger';
 
 const buttonBase =
   'inline-flex items-center justify-center gap-2 rounded-lg text-sm font-medium ' +
-  'transition-colors disabled:cursor-not-allowed disabled:opacity-55 whitespace-nowrap';
+  'press disabled:cursor-not-allowed disabled:opacity-55 whitespace-nowrap';
 
 const buttonTone: Record<ButtonTone, string> = {
   primary: 'bg-accent text-accent-fg hover:bg-accent-hover',
@@ -51,6 +51,26 @@ export function ButtonLink({
 }: ComponentProps<typeof Link> & { tone?: ButtonTone; size?: keyof typeof buttonSize }) {
   return (
     <Link {...props} className={cx(buttonBase, buttonTone[tone], buttonSize[size], className)} />
+  );
+}
+
+/* ── small moving parts ─────────────────────────────────────────────────── */
+
+/** A tick that draws itself. Purely visual; the control around it carries the state. */
+export function Tick({ on }: { on: boolean }) {
+  return (
+    <svg aria-hidden viewBox="0 0 12 12" data-on={on} className="tick h-3 w-3" fill="none" stroke="currentColor" strokeWidth="2">
+      <path d="M2.5 6.5 5 9l4.5-5.5" pathLength={1} strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+/** A whole number that rolls to its new value when it changes. The real one is there for screen readers. */
+export function Count({ value }: { value: number }) {
+  return (
+    <span className="count" style={{ '--n': value } as CSSProperties}>
+      <span className="sr-only">{value}</span>
+    </span>
   );
 }
 

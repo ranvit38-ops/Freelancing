@@ -1,4 +1,4 @@
-import { Card, CardHeader } from './ui';
+import { Card, CardHeader, Count } from './ui';
 import { completenessMessage, type CompletenessReport } from '@/lib/completeness';
 
 const dot = {
@@ -16,7 +16,7 @@ export function CompletenessPanel({ report }: { report: CompletenessReport }) {
     <Card>
       <CardHeader
         title="Record completeness"
-        description={`${report.score}% of the checklist documented`}
+        description={<><Count value={report.score} />% of the checklist documented</>}
       />
       <ul className="divide-y divide-line">
         {report.categories.map((category) => (

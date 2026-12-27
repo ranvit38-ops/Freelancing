@@ -48,7 +48,7 @@ export function ThemeToggle() {
     <div
       role="radiogroup"
       aria-label="Theme"
-      className="inline-flex rounded-lg border border-line bg-raised p-0.5"
+      className="tabset inline-flex rounded-lg border border-line bg-raised p-0.5 before:rounded-md before:bg-surface before:shadow-sm"
     >
       {options.map((o) => (
         <button

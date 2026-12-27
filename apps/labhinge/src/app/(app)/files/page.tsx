@@ -116,7 +116,7 @@ export default async function FilesPage(
       <div className="grid gap-5 lg:grid-cols-3 [&>*]:min-w-0">
         <div className="space-y-4 lg:col-span-2">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="inline-flex rounded-xl bg-raised p-1" role="tablist" aria-label="Whose files">
+            <div className="tabset inline-flex rounded-xl bg-raised p-1 before:rounded-lg before:bg-surface before:shadow-sm" role="tablist" aria-label="Whose files">
               <Link href="/files" role="tab" aria-selected={view === 'lab'} className={tab(view === 'lab')}>
                 Lab files
               </Link>

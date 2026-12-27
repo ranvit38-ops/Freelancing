@@ -161,8 +161,8 @@ export function FileUpload({ experimentId, videoMb = 250 }: { experimentId: stri
           if (e.dataTransfer.files.length > 0) void uploadAll(e.dataTransfer.files);
         }}
         className={cx(
-          'flex cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed px-5 py-7 text-center transition-colors',
-          dragging ? 'border-accent bg-accent-soft' : 'border-line bg-raised hover:border-accent/50',
+          'flex cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed px-5 py-7 text-center transition',
+          dragging ? 'scale-[1.02] border-accent bg-accent-soft shadow-pop' : 'border-line bg-raised hover:border-accent/50',
           busy && 'pointer-events-none opacity-60',
         )}
       >

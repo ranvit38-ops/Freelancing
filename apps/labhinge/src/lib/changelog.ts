@@ -9,6 +9,11 @@ export type ChangelogEntry = { date: string; title: string; body: string };
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: '2026-12-27',
+    title: 'Undo a finished task, and movement that shows what changed',
+    body: 'Tick off the wrong task and an Undo button waits for a few seconds to put it back as it was. Tabs, task lists, the calendar and folded sections now move the way you sent them instead of jumping. If your device is set to reduce motion, nothing moves.',
+  },
+  {
     date: '2026-12-26',
     title: 'Safer uploads, and a fuller privacy statement',
     body: 'A spreadsheet or Word file built to jam the server is now read or refused straight away. The privacy statement now also covers the sign-in details your browser remembers, Vimeo videos, and what is kept after an account is deleted. Nothing new is being collected.',

@@ -14,6 +14,7 @@ import { isOwner } from '@/server/owner';
 import { ephemeralUploads, ephemeralUploadsWarning, pilotBanner, pilotMode } from '@/lib/pilot';
 import { LabBotPanel } from '@/components/labbot-panel';
 import { DictationDock } from '@/components/dictation-dock';
+import { UndoDone } from '@/components/undo-done';
 import { FormatBar } from '@/components/format-bar';
 import { BackBar } from '@/components/back-bar';
 import { KeepTyped } from '@/components/keep-typed';
@@ -162,7 +163,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           <span className="text-sm text-muted group-open:hidden">Menu</span>
           <span className="hidden text-sm text-muted group-open:inline">Close</span>
         </summary>
-        <nav aria-label="Main" className="px-3 pb-3">
+        <nav aria-label="Main" className="tabset px-3 pb-3 before:rounded-lg before:bg-accent-soft">
           <NavList items={items} />
           <p className="mt-3 border-t border-line px-3 pb-1 pt-3 text-xs font-medium text-subtle">
             Working together
@@ -182,7 +183,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           </Link>
           {workspacePicker}
         </div>
-        <nav aria-label="Main" className="flex-1 overflow-y-auto px-3">
+        <nav aria-label="Main" className="tabset flex-1 overflow-y-auto px-3 before:rounded-lg before:bg-accent-soft">
           <NavList items={items} />
           <p className="mt-4 border-t border-line px-3 pb-1 pt-4 text-xs font-medium text-subtle">
             Working together
@@ -251,6 +252,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         </div>
       </main>
       <DictationDock />
+      <UndoDone />
       <FormatBar />
       <LabBotPanel
         configured={await labAiReady(session)}

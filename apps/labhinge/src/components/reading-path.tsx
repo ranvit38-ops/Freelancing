@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import type { ReadingStep } from '@/lib/reading-path';
-import { cx } from './ui';
+import { Tick, cx } from './ui';
 
 /**
  * The numbered path, with a tick for each thing read and progress across the
@@ -78,7 +78,7 @@ export function ReadingPath({ steps, storageKey }: { steps: ReadingStep[]; stora
                         read ? 'border-ok bg-ok text-accent-fg' : 'border-line text-muted hover:border-ok',
                       )}
                     >
-                      {read ? '✓' : n}
+                      {read ? <Tick on /> : n}
                     </button>
                     <div className="min-w-0">
                       {s.href.startsWith('/api/') ? (

@@ -1,9 +1,11 @@
+import { ViewTransition } from 'react';
 import Link from 'next/link';
 import { CalendarSubscribe } from '@/components/calendar-subscribe';
 import { WeekGrid, type GridChip } from '@/components/week-grid';
 import { EventForm } from '@/components/event-form';
 import { Card, CardHeader, PageHeader, cx } from '@/components/ui';
 import { displayTime, monthGrid, monthKey, monthName, parseMonth, shiftDay, shiftMonth, weekOf } from '@/lib/calendar';
+import { SLIDE } from '@/lib/slide';
 import { todayIso } from '@/lib/tasks';
 import { experimentCode } from '@/lib/display';
 import { deleteEventAction } from '@/server/actions/calendar';
@@ -108,7 +110,7 @@ export default async function CalendarPage(
           <div className="flex items-center justify-between gap-3">
             <h2 className="text-lg font-semibold">{view === 'week' ? weekTitle : monthName(month)}</h2>
             <div className="flex items-center gap-1">
-              <div className="mr-2 flex rounded-lg border border-line p-0.5 text-sm" role="group" aria-label="Calendar view">
+              <div className="tabset mr-2 flex rounded-lg border border-line p-0.5 text-sm before:rounded-md before:bg-raised" role="group" aria-label="Calendar view">
                 <Link
                   href={`/calendar?d=${selected}`}
                   aria-current={view === 'week' ? 'page' : undefined}
@@ -127,6 +129,7 @@ export default async function CalendarPage(
               <MonthLink
                 href={view === 'week' ? `/calendar?d=${shiftDay(week[0]!, -7)}` : `/calendar?view=month&m=${monthKey(shiftMonth(month, -1))}`}
                 label={view === 'week' ? 'Previous week' : 'Previous month'}
+                slide="slide-back"
               >
                 ←
               </MonthLink>
@@ -139,105 +142,110 @@ export default async function CalendarPage(
               <MonthLink
                 href={view === 'week' ? `/calendar?d=${shiftDay(week[0]!, 7)}` : `/calendar?view=month&m=${monthKey(shiftMonth(month, 1))}`}
                 label={view === 'week' ? 'Next week' : 'Next month'}
+                slide="slide-forward"
               >
                 →
               </MonthLink>
             </div>
           </div>
 
-          {view === 'week' ? (
-            <>
-              <p className="hidden text-xs text-muted md:block">
-                Drag down a day to block out time, or click once for an hour. Click an event to change or delete it.
-              </p>
-              <div className="hidden md:block">
-                <WeekGrid
-                  days={week}
-                  today={today}
-                  events={events.map((e) => ({ id: e.id, title: e.title, onDate: e.onDate, atTime: e.atTime, endTime: e.endTime, notes: e.notes, who: e.creatorName }))}
-                  chips={chips}
-                />
-              </div>
-            </>
-          ) : null}
-
-          {/* Month grid, wide screens */}
-          <div className={cx('hidden overflow-hidden rounded-xl border border-line bg-surface', view === 'month' && 'md:block')}>
-            <div className="grid grid-cols-7 border-b border-line bg-raised text-xs font-medium text-muted">
-              {WEEKDAYS.map((d) => (
-                <div key={d} className="px-2 py-2">
-                  {d}
-                </div>
-              ))}
-            </div>
-            <div className="grid grid-cols-7">
-              {days.map((day) => {
-                const items = byDay.get(day) ?? [];
-                return (
-                  <div
-                    key={day}
-                    className={cx(
-                      'min-h-[6.5rem] border-b border-r border-line p-1.5 [&:nth-child(7n)]:border-r-0',
-                      !inMonth(day) && 'bg-raised/60',
-                      day === selected && 'ring-2 ring-inset ring-accent/40',
-                    )}
-                  >
-                    <Link
-                      href={`/calendar?view=month&m=${key}&d=${day}`}
-                      aria-label={`Add something on ${day}`}
-                      className={cx(
-                        'mb-1 inline-grid h-6 min-w-6 place-items-center rounded-full px-1 text-xs tabular-nums hover:bg-raised',
-                        day === today ? 'bg-accent font-semibold text-accent-fg hover:bg-accent' : inMonth(day) ? 'text-fg' : 'text-subtle',
-                      )}
-                    >
-                      {Number(day.slice(8))}
-                    </Link>
-                    <ul className="space-y-0.5">
-                      {items.slice(0, 3).map((item) => (
-                        <li key={`${item.kind}-${item.id}`}>
-                          <Chip item={item} />
-                        </li>
-                      ))}
-                      {items.length > 3 ? (
-                        <li className="px-1 text-[11px] text-muted">+{items.length - 3} more</li>
-                      ) : null}
-                    </ul>
+          <ViewTransition update={SLIDE} default="none">
+            <div className="space-y-4">
+              {view === 'week' ? (
+                <>
+                  <p className="hidden text-xs text-muted md:block">
+                    Drag down a day to block out time, or click once for an hour. Click an event to change or delete it.
+                  </p>
+                  <div className="hidden md:block">
+                    <WeekGrid
+                      days={week}
+                      today={today}
+                      events={events.map((e) => ({ id: e.id, title: e.title, onDate: e.onDate, atTime: e.atTime, endTime: e.endTime, notes: e.notes, who: e.creatorName }))}
+                      chips={chips}
+                    />
                   </div>
-                );
-              })}
-            </div>
-          </div>
+                </>
+              ) : null}
 
-          {/* Agenda, phones */}
-          <Card className="md:hidden">
-            <CardHeader title={view === 'week' ? 'This week' : 'This month'} />
-            {agenda.length === 0 ? (
-              <p className="px-5 py-4 text-sm text-muted">Nothing on the calendar {view === 'week' ? 'this week' : 'this month'} yet.</p>
-            ) : (
-              <ul className="divide-y divide-line">
-                {agenda.map((day) => (
-                  <li key={day} className="px-5 py-3">
-                    <p className={cx('text-xs font-semibold', day === today ? 'text-accent' : 'text-muted')}>
-                      {new Date(`${day}T00:00:00Z`).toLocaleDateString('en-US', {
-                        weekday: 'long',
-                        month: 'short',
-                        day: 'numeric',
-                        timeZone: 'UTC',
-                      })}
-                      {day === today ? ' · Today' : ''}
-                    </p>
-                    <ul className="mt-1.5 space-y-1">
-                      {byDay.get(day)!.map((item) => (
-                        <li key={`${item.kind}-${item.id}`}>
-                          <Chip item={item} />
-                        </li>
-                      ))}
-                    </ul>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Card>
+              {/* Month grid, wide screens */}
+              <div className={cx('hidden overflow-hidden rounded-xl border border-line bg-surface', view === 'month' && 'md:block')}>
+                <div className="grid grid-cols-7 border-b border-line bg-raised text-xs font-medium text-muted">
+                  {WEEKDAYS.map((d) => (
+                    <div key={d} className="px-2 py-2">
+                      {d}
+                    </div>
+                  ))}
+                </div>
+                <div className="grid grid-cols-7">
+                  {days.map((day) => {
+                    const items = byDay.get(day) ?? [];
+                    return (
+                      <div
+                        key={day}
+                        className={cx(
+                          'min-h-[6.5rem] border-b border-r border-line p-1.5 [&:nth-child(7n)]:border-r-0',
+                          !inMonth(day) && 'bg-raised/60',
+                          day === selected && 'ring-2 ring-inset ring-accent/40',
+                        )}
+                      >
+                        <Link
+                          href={`/calendar?view=month&m=${key}&d=${day}`}
+                          aria-label={`Add something on ${day}`}
+                          className={cx(
+                            'mb-1 inline-grid h-6 min-w-6 place-items-center rounded-full px-1 text-xs tabular-nums hover:bg-raised',
+                            day === today ? 'bg-accent font-semibold text-accent-fg hover:bg-accent' : inMonth(day) ? 'text-fg' : 'text-subtle',
+                          )}
+                        >
+                          {Number(day.slice(8))}
+                        </Link>
+                        <ul className="space-y-0.5">
+                          {items.slice(0, 3).map((item) => (
+                            <li key={`${item.kind}-${item.id}`}>
+                              <Chip item={item} />
+                            </li>
+                          ))}
+                          {items.length > 3 ? (
+                            <li className="px-1 text-[11px] text-muted">+{items.length - 3} more</li>
+                          ) : null}
+                        </ul>
+                      </div>
+                    );
+                  })}
+                </div>
+            </div>
+
+            {/* Agenda, phones */}
+            <Card className="md:hidden">
+              <CardHeader title={view === 'week' ? 'This week' : 'This month'} />
+              {agenda.length === 0 ? (
+                <p className="px-5 py-4 text-sm text-muted">Nothing on the calendar {view === 'week' ? 'this week' : 'this month'} yet.</p>
+              ) : (
+                <ul className="divide-y divide-line">
+                  {agenda.map((day) => (
+                    <li key={day} className="px-5 py-3">
+                      <p className={cx('text-xs font-semibold', day === today ? 'text-accent' : 'text-muted')}>
+                        {new Date(`${day}T00:00:00Z`).toLocaleDateString('en-US', {
+                          weekday: 'long',
+                          month: 'short',
+                          day: 'numeric',
+                          timeZone: 'UTC',
+                        })}
+                        {day === today ? ' · Today' : ''}
+                      </p>
+                      <ul className="mt-1.5 space-y-1">
+                        {byDay.get(day)!.map((item) => (
+                          <li key={`${item.kind}-${item.id}`}>
+                            <Chip item={item} />
+                          </li>
+                        ))}
+                      </ul>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Card>
+            </div>
+          </ViewTransition>
 
           <p className="flex flex-wrap gap-4 text-xs text-muted">
             <span className="flex items-center gap-1.5">
@@ -262,12 +270,13 @@ export default async function CalendarPage(
   );
 }
 
-function MonthLink({ href, label, children }: { href: string; label: string; children: React.ReactNode }) {
+function MonthLink({ href, label, slide, children }: { href: string; label: string; slide: string; children: React.ReactNode }) {
   return (
     <Link
       href={href}
       aria-label={label}
-      className="grid h-8 w-8 place-items-center rounded-lg border border-line text-sm hover:bg-raised"
+      transitionTypes={[slide]}
+      className="press grid h-8 w-8 place-items-center rounded-lg border border-line text-sm hover:bg-raised"
     >
       {children}
     </Link>

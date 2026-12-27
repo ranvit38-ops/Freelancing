@@ -48,7 +48,7 @@ export function TaskRow({
 
   return (
     <li className="flex flex-wrap items-center gap-x-3 gap-y-2 px-5 py-3">
-      <TaskCheck taskId={task.id} done={task.status === 'done'} title={task.title} />
+      <TaskCheck taskId={task.id} done={task.status === 'done'} was={task.status} title={task.title} />
       <div className="min-w-0 flex-1 basis-48">
         <Link href={`/tasks/${task.id}`} className="block truncate text-sm font-medium hover:underline">
           {task.status === 'doing' ? (
