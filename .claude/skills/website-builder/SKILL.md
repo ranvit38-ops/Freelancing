@@ -1,6 +1,6 @@
 ---
 name: website-builder
-description: Build a real, sellable web app, website or SaaS ("app builder", "make me an app/site/software like Labhinge") from an idea to a deployed site, the way Labhinge was built - challenge the idea, spec it, build on Next.js + Postgres, verify every feature in a real browser, test end to end, deploy to Vercel, and hand over the exact keys and subscriptions needed. Use when starting a new app or site, adding accounts, payments, uploads, chat, AI or a calendar to one, or deploying it.
+description: Build a real, sellable web app, website or SaaS ("app builder", "make me an app/site/software like Labhinge") from an idea to a deployed site, the way Labhinge was built - challenge the idea, spec it, build on Next.js + Postgres, verify every feature in a real browser, test end to end, deploy to Vercel, and hand over the exact keys and subscriptions needed. Use when developing any coding project meant for real users, starting a new app or site, adding accounts, payments, uploads, chat, AI or a calendar to one, or deploying it.
 ---
 
 # Website / app builder
@@ -86,6 +86,30 @@ secret in chat; they go in the host's settings. Personal details (owner email,
 legal name) go in env vars, not in source: git history is forever, and public
 repos get scraped. Remind them their legal name/contact email will appear on
 the Terms and Privacy pages.
+
+### Launch traps (each one cost time on Labhinge)
+
+- **Pick the name first.** Labhinge was renamed three times, each touching code,
+  domains and email. Check the domain, trademarks and existing products first.
+- **Deploy a bare page early**, so hosting, database and env vars are proven
+  before there are features to debug on top.
+- **Auto-deploy only when every check passes**, and expose `/api/version` so you
+  can prove which commit is live. It can show the old build for a few seconds.
+- **Without a verified domain, Resend's test sender only reaches the account
+  owner**, so nobody else can reset a password. Buy the domain before inviting
+  anyone.
+- **Live signup tests:** made-up domains fail a real-email check; use
+  `delivered+tag@resend.dev`.
+- **Uploaded files are hostile.** Never run a lazy or unanchored regex over a
+  whole document: files of unclosed tags hung the server.
+- **Sign up as a stranger, on a phone, before sending the link to anyone.**
+
+### Then stop building
+
+Put it in front of five real users and watch them do the one job. Fix what
+blocks them. If nobody comes back a second time, the problem is the idea or
+who you are asking, not a missing feature. For work across sessions, keep a
+short state file: done, next step, open questions.
 
 ## 5. Final report format
 
